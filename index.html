@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Skate Your Own Adventure: Webster Village — Definitive Edition</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --ash:#1a1a1e;--chalk:#f0ede6;--yellow:#f5c518;--red:#e8372a;
+  --blue:#2a6dd9;--green:#27ae60;--orange:#e67e22;--tag:#ff6b35;
+}
+body{background:#111;overflow:hidden;font-family:'Space Mono',monospace;}
+
+/* TITLE */
+#title-screen{position:fixed;inset:0;background:#080810;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:300;overflow:hidden;padding:20px;}
+.title-bg{position:absolute;inset:0;background:repeating-linear-gradient(45deg,transparent,transparent 38px,rgba(245,197,24,.025) 38px,rgba(245,197,24,.025) 39px);}
+.tc{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:520px;}
+.game-logo{font-family:'Permanent Marker',cursive;font-size:clamp(1.6rem,6vw,3.4rem);color:var(--yellow);text-shadow:4px 4px 0 #7a5e00,8px 8px 0 rgba(0,0,0,.5);line-height:1.1;text-align:center;animation:lw 3s ease-in-out infinite;}
+@keyframes lw{0%,100%{transform:rotate(-1deg);}50%{transform:rotate(1deg);}}
+.gsub{font-size:.65rem;color:var(--tag);letter-spacing:3px;text-transform:uppercase;text-align:center;}
+.skater-big{font-size:3.2rem;animation:sp 1.8s ease-in-out infinite alternate;}
+@keyframes sp{from{transform:translateX(-12px) rotate(-4deg);}to{transform:translateX(12px) rotate(4deg);}}
+.fw{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;}
+.fw label{font-size:.62rem;letter-spacing:3px;color:var(--yellow);text-transform:uppercase;}
+.fw input{background:#141420;border:2px solid var(--yellow);color:var(--chalk);font-family:'Space Mono',monospace;font-size:.95rem;padding:8px 16px;border-radius:3px;text-align:center;width:min(280px,90%);outline:none;}
+.fw input:focus{border-color:var(--tag);}
+.style-sec{display:flex;flex-direction:column;align-items:center;gap:6px;}
+.style-sec label{font-size:.62rem;letter-spacing:3px;color:var(--yellow);text-transform:uppercase;}
+.style-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.sbtn{background:#141420;border:2px solid #383838;color:var(--chalk);padding:6px 12px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.68rem;transition:all .2s;}
+.sbtn:hover,.sbtn.sel{border-color:var(--yellow);color:var(--yellow);background:#1e1e08;}
+.sbtn .si{display:block;font-size:1.1rem;margin-bottom:2px;}
+.drop-btn{background:var(--yellow);color:#111;border:none;font-family:'Permanent Marker',cursive;font-size:1.1rem;padding:11px 40px;cursor:pointer;border-radius:3px;transition:all .2s;box-shadow:4px 4px 0 #7a5e00;margin-top:4px;}
+.drop-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #7a5e00;}
+.drop-btn:disabled{opacity:.35;cursor:default;transform:none;}
+.save-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.save-btn{font-family:'Space Mono',monospace;font-size:.6rem;background:#0e0e14;border:2px solid #333;color:#888;padding:6px 14px;cursor:pointer;border-radius:3px;transition:all .15s;}
+.save-btn:hover{border-color:var(--yellow);color:var(--yellow);}
+
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;height:46px;background:#08081099;border-bottom:2px solid #252530;display:none;align-items:center;justify-content:space-between;padding:0 8px;z-index:100;gap:5px;backdrop-filter:blur(4px);}
+.hud-block{font-family:'Space Mono',monospace;font-size:.65rem;color:#ccc;white-space:nowrap;}
+.hud-block span{color:var(--yellow);font-weight:bold;}
+.hud-loc{font-family:'Permanent Marker',cursive;font-size:.9rem;color:#88cc44;text-align:center;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.bar-wrap{display:flex;flex-direction:column;gap:2px;min-width:58px;}
+.bar-lbl{font-size:.46rem;font-family:'Space Mono',monospace;color:#444;text-transform:uppercase;}
+.bar-outer{height:5px;background:#1a1a22;border:1px solid #2a2a30;border-radius:2px;width:58px;}
+.bar-inner{height:100%;border-radius:2px;transition:width .2s;}
+#rep-fill{background:linear-gradient(90deg,var(--yellow),var(--orange));}
+#sta-fill{background:linear-gradient(90deg,var(--green),#2ecc71);}
+#hyp-fill{background:linear-gradient(90deg,var(--red),#ff6b6b);}
+.weather-badge{font-size:.58rem;padding:2px 6px;border-radius:2px;font-family:'Space Mono',monospace;background:#1a1a22;border:1px solid #333;}
+
+/* GAME */
+#game-wrap{position:fixed;top:46px;left:0;right:0;bottom:0;overflow:hidden;display:none;}
+canvas#world-canvas{position:absolute;top:0;left:0;image-rendering:pixelated;}
+
+/* WEATHER OVERLAY */
+#weather-overlay{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:91;display:none;}
+
+/* DIALOG */
+#dialog{position:fixed;bottom:0;left:0;right:0;background:#080810f0;border-top:3px solid var(--yellow);padding:12px 16px;display:none;z-index:150;max-height:50vh;overflow-y:auto;}
+#dialog-name{font-family:'Permanent Marker',cursive;font-size:1rem;color:var(--yellow);margin-bottom:4px;}
+#dialog-text{font-family:'Space Mono',monospace;font-size:.74rem;color:#ddd;line-height:1.65;white-space:pre-line;}
+#dialog-choices{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.dchoice{font-family:'Space Mono',monospace;font-size:.7rem;background:#0e0e14;border:2px solid #333;color:var(--chalk);padding:7px 12px;cursor:pointer;transition:all .15s;border-radius:3px;}
+.dchoice:hover{border-color:var(--yellow);color:var(--yellow);}
+.dchoice.primary{border-color:var(--yellow);color:var(--yellow);}
+.dchoice.danger{border-color:var(--red);color:var(--red);}
+
+/* TOAST & TRICK FLASH */
+#toast{position:fixed;top:58px;left:50%;transform:translateX(-50%);background:var(--yellow);color:#111;font-family:'Space Mono',monospace;font-size:.6rem;font-weight:bold;padding:6px 14px;z-index:160;display:none;white-space:nowrap;max-width:94vw;text-align:center;border-radius:2px;box-shadow:3px 3px 0 #7a5e00;}
+#trick-flash{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);font-family:'Permanent Marker',cursive;font-size:clamp(1rem,3vw,1.6rem);color:var(--yellow);text-shadow:0 0 18px rgba(245,197,24,.7);z-index:155;display:none;text-align:center;pointer-events:none;}
+#coin-flash{position:fixed;top:80px;right:16px;font-family:'Space Mono',monospace;font-size:.72rem;color:var(--green);font-weight:bold;z-index:156;display:none;pointer-events:none;}
+
+/* COP CHASE */
+#cop-chase{position:fixed;inset:0;background:#050510;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:250;gap:14px;padding:20px;}
+.ct{font-family:'Permanent Marker',cursive;font-size:clamp(1.6rem,5vw,2.8rem);color:var(--red);animation:cf .4s infinite alternate;text-align:center;}
+@keyframes cf{from{opacity:1;}to{opacity:.5;}}
+.cd{font-size:.74rem;color:#aaa;text-align:center;max-width:400px;line-height:1.7;}
+.ctrack{width:min(480px,95vw);height:52px;background:#0e0e14;border:2px solid #2a2a30;border-radius:4px;position:relative;overflow:hidden;}
+.csk{position:absolute;top:50%;transform:translateY(-50%);font-size:1.6rem;transition:left .18s ease;}
+.ccop{position:absolute;top:50%;transform:translateY(-50%);font-size:1.4rem;transition:left .18s ease;}
+.cfin{position:absolute;right:7px;top:50%;transform:translateY(-50%);font-size:1.2rem;}
+.cmeter{width:min(480px,95vw);display:flex;align-items:center;gap:8px;}
+.cml{font-size:.58rem;color:#666;min-width:44px;}
+.cbo{flex:1;height:6px;background:#151518;border-radius:3px;overflow:hidden;}
+.cbi{height:100%;background:var(--red);border-radius:3px;transition:width .2s;}
+.cbtns{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;}
+.cbtn{background:#0e0e14;border:2px solid #2a2a30;color:var(--chalk);padding:9px 18px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.74rem;transition:all .2s;}
+.cbtn:hover{border-color:var(--yellow);color:var(--yellow);}
+.cbtn.pump{border-color:var(--red);color:var(--red);animation:pb .8s infinite alternate;}
+@keyframes pb{from{box-shadow:0 0 4px rgba(232,55,42,.3);}to{box-shadow:0 0 14px rgba(232,55,42,.7);}}
+
+/* EVENT OVERLAY */
+#ev-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;z-index:200;}
+#ev-box{background:#080810;border:3px solid var(--yellow);border-radius:5px;padding:22px 26px;max-width:460px;width:90%;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 40px rgba(245,197,24,.2);}
+.ei{font-size:2rem;text-align:center;}
+.et{font-family:'Permanent Marker',cursive;font-size:1.2rem;color:var(--yellow);text-align:center;}
+.ed{font-size:.74rem;line-height:1.75;color:#bbb;}
+.echoices{display:flex;flex-direction:column;gap:6px;}
+.ech{background:#0e0e14;border:2px solid #333;color:var(--chalk);padding:8px 12px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.72rem;transition:all .2s;text-align:left;}
+.ech:hover{border-color:var(--yellow);color:var(--yellow);}
+
+/* LEVEL UP */
+#lu-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:220;}
+#lu-box{background:#080810;border:3px solid var(--yellow);border-radius:5px;padding:22px;max-width:400px;width:90%;text-align:center;display:flex;flex-direction:column;gap:10px;}
+.lutitle{font-family:'Permanent Marker',cursive;font-size:1.8rem;color:var(--yellow);}
+.upg-row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;}
+.ubtn{background:#0e0e14;border:2px solid #2a2a30;color:var(--chalk);padding:9px 10px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.66rem;transition:all .2s;flex:1;min-width:105px;}
+.ubtn:hover{border-color:var(--yellow);color:var(--yellow);transform:translateY(-2px);}
+
+/* PARK UNLOCK */
+#park-unlock{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:280;gap:18px;padding:24px;}
+.ru-title{font-family:'Permanent Marker',cursive;font-size:clamp(1.8rem,6vw,3.5rem);color:var(--yellow);text-align:center;text-shadow:0 0 40px rgba(245,197,24,.6);animation:lw 3s infinite;}
+.ru-text{font-size:.8rem;color:#ccc;text-align:center;max-width:500px;line-height:1.9;white-space:pre-line;}
+.ru-emoji{font-size:3.5rem;animation:sp 2s ease-in-out infinite alternate;}
+
+/* CONTEST */
+#comp-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:flex-start;justify-content:center;z-index:230;overflow-y:auto;padding:16px;}
+#comp-box{background:#080810;border:3px solid var(--yellow);border-radius:5px;padding:20px;max-width:520px;width:100%;display:flex;flex-direction:column;gap:10px;margin:auto;}
+.comp-title{font-family:'Permanent Marker',cursive;font-size:1.4rem;color:var(--yellow);text-align:center;}
+.comp-trick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin:6px 0;}
+.comp-trick-btn{background:#0e0e14;border:2px solid #2a2a30;color:#aaa;padding:6px 8px;cursor:pointer;border-radius:3px;font-family:'Space Mono',monospace;font-size:.64rem;transition:all .15s;text-align:center;}
+.comp-trick-btn:hover{border-color:var(--yellow);color:var(--yellow);}
+.comp-trick-btn.picked{border-color:var(--yellow);color:var(--yellow);background:#1a1a00;}
+.rivals-table{background:#0a0a12;border:1px solid #252530;border-radius:3px;overflow:hidden;}
+.rival-row{display:flex;justify-content:space-between;padding:5px 10px;font-family:'Space Mono',monospace;font-size:.68rem;border-bottom:1px solid #1a1a20;}
+.rival-row:last-child{border-bottom:none;}
+.rival-row.you{color:var(--yellow);}
+
+/* SHOP */
+#shop-overlay{position:fixed;inset:0;background:rgba(0,0,0,.93);display:none;align-items:flex-start;justify-content:center;z-index:210;overflow-y:auto;padding:16px;}
+#shop-box{background:#080810;border:3px solid var(--yellow);border-radius:5px;padding:18px;max-width:580px;width:100%;display:flex;flex-direction:column;gap:10px;margin:auto;}
+.shop-title{font-family:'Permanent Marker',cursive;font-size:1.3rem;color:var(--yellow);text-align:center;}
+.shop-subtitle{font-size:.58rem;color:#555;text-align:center;letter-spacing:2px;text-transform:uppercase;}
+.gear-status{font-size:.65rem;line-height:2;color:#aaa;background:#0e0e14;padding:8px 12px;border-radius:3px;border:1px solid #252530;}
+.gear-ok{color:var(--green);}.gear-worn{color:var(--orange);}.gear-broken{color:var(--red);}
+.shop-tabs{display:flex;gap:5px;flex-wrap:wrap;}
+.stab{font-family:'Space Mono',monospace;font-size:.62rem;background:#0e0e14;border:2px solid #2a2a30;color:#888;padding:5px 10px;cursor:pointer;border-radius:3px;transition:all .15s;}
+.stab.active,.stab:hover{border-color:var(--yellow);color:var(--yellow);}
+.stab.sell-tab{border-color:#e67e2255;color:#e67e22;}
+.stab.sell-tab.active{border-color:#e67e22;background:#1a0e00;}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px;}
+.shop-item{background:#0e0e14;border:2px solid #252530;padding:9px;cursor:pointer;border-radius:3px;transition:all .15s;display:flex;flex-direction:column;gap:3px;}
+.shop-item:hover{border-color:var(--yellow);}
+.shop-item.legendary{border-color:#8e44ad55;}
+.shop-item.legendary:hover{border-color:#8e44ad;}
+.shop-item.sell-item{border-color:#e67e2244;}.shop-item.sell-item:hover{border-color:#e67e22;}
+.shop-item.cant-afford{opacity:.4;cursor:default;}
+.si-name{font-family:'Space Mono',monospace;font-size:.6rem;font-weight:bold;color:var(--yellow);}
+.si-name.legendary{color:#cc88ff;}
+.si-brand{font-size:.55rem;color:#555;text-transform:uppercase;letter-spacing:1px;}
+.si-desc{font-size:.6rem;color:#666;line-height:1.4;}
+.si-stats{font-size:.58rem;color:#4488ff;}
+.si-price{font-size:.7rem;font-weight:bold;margin-top:2px;}
+.si-price.can{color:var(--green);}.si-price.cant{color:var(--red);}
+.npc-trade-box{background:#0e0e14;border:2px solid #27ae6055;border-radius:3px;padding:9px 11px;font-size:.66rem;color:#aaa;line-height:1.75;}
+.npc-trade-box strong{color:var(--green);}
+.shop-close-row{display:flex;gap:8px;justify-content:center;}
+.shop-close-btn{font-family:'Space Mono',monospace;font-size:.62rem;background:#0e0e14;border:2px solid #444;color:#aaa;padding:7px 14px;cursor:pointer;border-radius:3px;}
+.shop-close-btn:hover{border-color:var(--yellow);color:var(--yellow);}
+
+/* MODAL */
+#modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.93);display:none;align-items:center;justify-content:center;z-index:260;}
+#modal-box{background:#080810;border:3px solid var(--red);border-radius:5px;padding:24px;max-width:420px;width:90%;text-align:center;display:flex;flex-direction:column;gap:11px;}
+#modal-box.win{border-color:var(--yellow);}
+#mtitle{font-family:'Permanent Marker',cursive;font-size:1.8rem;color:var(--red);}
+#modal-box.win #mtitle{color:var(--yellow);}
+#mmsg{font-size:.76rem;color:#bbb;line-height:1.65;white-space:pre-line;}
+
+/* LOG */
+#log-panel{position:fixed;bottom:0;left:0;width:min(340px,44vw);background:#08081099;border-top:1px solid #252530;border-right:1px solid #252530;display:none;z-index:90;backdrop-filter:blur(3px);}
+.lhdr{background:#0e0e14;padding:4px 10px;font-size:.52rem;color:#444;letter-spacing:2px;text-transform:uppercase;border-bottom:1px solid #252530;}
+#log-scroll{height:88px;overflow-y:auto;padding:5px 10px;display:flex;flex-direction:column;gap:2px;}
+.ll{font-size:.65rem;line-height:1.4;}
+.ll.trick{color:var(--yellow);}.ll.story{color:#777;font-style:italic;}.ll.crew{color:var(--green);}
+.ll.cop{color:var(--red);font-weight:bold;}.ll.win{color:var(--yellow);font-weight:bold;}
+.ll.warn{color:var(--orange);}.ll.sys{color:var(--tag);}
+
+/* CONTROLS */
+#controls-hint{position:fixed;bottom:5px;right:10px;font-size:.5rem;color:#333;text-align:right;z-index:89;pointer-events:none;line-height:1.7;}
+
+/* MOBILE */
+#vcontrols{position:fixed;bottom:0;left:0;right:0;height:130px;display:none;z-index:88;pointer-events:none;}
+#dpad{position:absolute;left:14px;bottom:14px;width:110px;height:110px;pointer-events:all;}
+.dpad-btn{position:absolute;background:#ffffff13;border:1px solid #ffffff1a;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;color:#ffffff44;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .08s;}
+.dpad-btn:active,.dpad-btn.pressed{background:#f5c51844;border-color:#f5c51888;color:var(--yellow);}
+#dpad-up{width:34px;height:34px;top:0;left:38px;}
+#dpad-down{width:34px;height:34px;bottom:0;left:38px;}
+#dpad-left{width:34px;height:34px;top:38px;left:0;}
+#dpad-right{width:34px;height:34px;top:38px;right:0;}
+#action-btns{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;pointer-events:all;}
+.action-btn{background:#ffffff13;border:1px solid #ffffff1a;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:.58rem;color:#ffffff66;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .08s;}
+.action-btn:active,.action-btn.pressed{background:#f5c51844;border-color:#f5c51888;color:var(--yellow);}
+#btn-trick{background:#f5c51816;border-color:#f5c51855;color:var(--yellow);}
+#btn-interact{background:#44cc4416;border-color:#44cc4455;color:#44cc44;}
+#btn-shop{background:#f5c51814;border-color:#f5c51844;color:var(--yellow);font-size:.5rem;}
+
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:#080810;}::-webkit-scrollbar-thumb{background:#252530;border-radius:2px;}
+@media(pointer:coarse){#controls-hint{display:none;}#vcontrols{display:block;}#trick-flash{bottom:150px;}#log-panel{display:none!important;}}
+</style>
+</head>
+<body>
+
+<!-- TITLE -->
+<div id="title-screen">
+  <div class="title-bg"></div>
+  <div class="tc">
+    <div class="skater-big">🛹</div>
+    <div class="game-logo">Skate Your<br>Own Adventure</div>
+    <div class="gsub" style="margin-bottom:2px">Webster Village, NY • 1996 • Definitive Edition</div>
+    <div class="fw">
+      <label>Your Name</label>
+      <input type="text" id="skater-name" maxlength="16" placeholder="Enter name..." autocomplete="off">
+    </div>
+    <div class="style-sec">
+      <label>Skate Style</label>
+      <div class="style-btns">
+        <button class="sbtn" data-style="Street" onclick="pickStyle(this)"><span class="si">🏙</span>Street</button>
+        <button class="sbtn" data-style="Tech"   onclick="pickStyle(this)"><span class="si">🔧</span>Tech</button>
+        <button class="sbtn" data-style="Vert"   onclick="pickStyle(this)"><span class="si">🔼</span>Vert</button>
+        <button class="sbtn" data-style="Cruiser" onclick="pickStyle(this)"><span class="si">🌊</span>Cruiser</button>
+      </div>
+    </div>
+    <div class="save-row">
+      <button class="save-btn" onclick="loadGame()">📂 Load Save</button>
+      <button class="save-btn" onclick="clearSave()">🗑 Clear Save</button>
+    </div>
+    <button class="drop-btn" id="start-btn" onclick="startGame()" disabled>Drop In 🛹</button>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-block">💰<span id="hud-cash">$8</span></div>
+  <div class="bar-wrap"><div class="bar-lbl">REP</div><div class="bar-outer"><div class="bar-inner" id="rep-fill" style="width:3%"></div></div></div>
+  <div class="bar-wrap"><div class="bar-lbl">STA</div><div class="bar-outer"><div class="bar-inner" id="sta-fill" style="width:100%"></div></div></div>
+  <div class="bar-wrap"><div class="bar-lbl">HYPE</div><div class="bar-outer"><div class="bar-inner" id="hyp-fill" style="width:0%"></div></div></div>
+  <div class="hud-loc" id="hud-loc">Webster Village</div>
+  <div class="hud-block">🕐<span id="hud-time">12:00PM</span></div>
+  <div class="hud-block">⭐<span id="hud-rep">10</span></div>
+  <div class="hud-block">🏆<span id="hud-trophies">0</span></div>
+  <div class="weather-badge" id="weather-badge">☀️ Clear</div>
+  <div class="hud-block" style="font-size:.58rem;"><span id="hud-gear" style="color:#27ae60">Gear OK</span></div>
+</div>
+
+<!-- CANVAS -->
+<div id="game-wrap"><canvas id="world-canvas"></canvas></div>
+<canvas id="weather-overlay" style="position:fixed;top:0;left:0;pointer-events:none;z-index:91;display:none;"></canvas>
+
+<!-- DIALOG -->
+<div id="dialog">
+  <div id="dialog-name">???</div>
+  <div id="dialog-text">...</div>
+  <div id="dialog-choices"></div>
+</div>
+
+<!-- LOG -->
+<div id="log-panel">
+  <div class="lhdr">📼 Session Log — L to toggle</div>
+  <div id="log-scroll"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+<div id="trick-flash"></div>
+<div id="coin-flash"></div>
+
+<!-- COP CHASE -->
+<div id="cop-chase">
+  <div class="ct">🚔 COPS! PUSH OR GET CAUGHT!</div>
+  <div class="cd" id="chase-desc">The cop spotted you!</div>
+  <div class="ctrack">
+    <div class="csk" id="csk" style="left:5%">🛹</div>
+    <div class="ccop" id="ccop" style="left:0%">🚔</div>
+    <div class="cfin">🏁</div>
+  </div>
+  <div class="cmeter">
+    <span class="cml">Gap</span>
+    <div class="cbo"><div class="cbi" id="cbi" style="width:50%"></div></div>
+    <span style="font-size:.6rem;color:#666" id="cdist">50m</span>
+  </div>
+  <div class="cbtns">
+    <button class="cbtn pump" onclick="pumpSkater()">PUSH! (Space)</button>
+    <button class="cbtn" onclick="bailChase()">Bail Out</button>
+  </div>
+</div>
+
+<!-- EVENT OVERLAY -->
+<div id="ev-overlay">
+  <div id="ev-box">
+    <div class="ei" id="ei"></div>
+    <div class="et" id="et"></div>
+    <div class="ed" id="ed"></div>
+    <div class="echoices" id="ec"></div>
+  </div>
+</div>
+
+<!-- LEVEL UP -->
+<div id="lu-overlay">
+  <div id="lu-box">
+    <div style="font-size:2rem">🛹✨</div>
+    <div class="lutitle">LEVEL UP!</div>
+    <div id="lu-msg" style="font-size:.72rem;color:#bbb;"></div>
+    <div class="upg-row" id="upg-row"></div>
+  </div>
+</div>
+
+<!-- PARK UNLOCK -->
+<div id="park-unlock">
+  <div class="ru-emoji">🛹</div>
+  <div class="ru-title">RIDGECREST SKATE PARK</div>
+  <div style="font-size:.6rem;color:var(--tag);letter-spacing:3px;text-transform:uppercase;">is now open</div>
+  <div class="ru-text" id="ru-text"></div>
+  <button class="drop-btn" onclick="finishParkUnlock()">Drop In — You Earned It 🏁</button>
+</div>
+
+<!-- CONTEST -->
+<div id="comp-overlay">
+  <div id="comp-box">
+    <div class="comp-title">🏆 RIDGECREST CONTEST</div>
+    <div id="comp-content"></div>
+  </div>
+</div>
+
+<!-- SHOP -->
+<div id="shop-overlay">
+  <div id="shop-box">
+    <div class="shop-title">🛹 GEAR SHOP</div>
+    <div class="shop-subtitle" id="shop-loc-label">Old Church Skates — Webster, NY</div>
+    <div class="gear-status" id="gear-status-display"></div>
+    <div class="shop-tabs" id="shop-tabs"></div>
+    <div class="shop-grid" id="shop-grid"></div>
+    <div id="npc-trades-section"></div>
+    <div class="shop-close-row">
+      <button class="shop-close-btn" onclick="saveGame()">💾 Save Game</button>
+      <button class="shop-close-btn" onclick="closeShop()">← Back to Skating</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <div id="mtitle">SESSION OVER</div>
+    <div id="mmsg"></div>
+    <button class="drop-btn" style="margin:0 auto" onclick="location.reload()">Try Again 🛹</button>
+  </div>
+</div>
+
+<!-- CREW PANEL -->
+<div id="crew-panel" style="display:none;position:fixed;top:46px;right:0;width:min(220px,55vw);background:#08081099;border-left:2px solid #252530;border-bottom:2px solid #252530;z-index:95;backdrop-filter:blur(4px);padding:10px 12px;max-height:calc(100vh - 46px);overflow-y:auto;">
+  <div style="font-family:'Permanent Marker',cursive;font-size:.95rem;color:var(--yellow);margin-bottom:8px;">Your Crew</div>
+  <div id="crew-panel-list"></div>
+  <div style="margin-top:10px;font-size:.55rem;color:#444;letter-spacing:1px;">TAB to close</div>
+</div>
+
+<!-- CONTROLS -->
+<div id="controls-hint">WASD — Skate • SPACE — Trick • E — Interact • B — Shop • TAB — Crew • S — Save • L — Log</div>
+
+<!-- MOBILE -->
+<div id="vcontrols">
+  <div id="dpad">
+    <div class="dpad-btn" id="dpad-up">▲</div>
+    <div class="dpad-btn" id="dpad-down">▼</div>
+    <div class="dpad-btn" id="dpad-left">◀</div>
+    <div class="dpad-btn" id="dpad-right">▶</div>
+  </div>
+  <div id="action-btns">
+    <div style="display:flex;gap:7px;">
+      <div class="action-btn" id="btn-shop">SHOP</div>
+      <div class="action-btn" id="btn-interact">E</div>
+      <div class="action-btn" id="btn-trick">🛹</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  WORLD
+// ════════════════════════════════════════════
+const WORLD_W=5200,WORLD_H=3600;
+let VIEW_W=800,VIEW_H=520;
+const cam={x:2320,y:1540};
+const PLAYER={x:2320,y:1540,vx:0,vy:0,dir:0,trickTimer:0,trickName:''};
+
+// ════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════
+let skater=null,_style='Street';
+let gameTime={h:12,m:0};
+let crewMet=[],spotsVisited={};
+let parkBuilt=false;
+const REP_FOR_PARK=150;
+let xpNeeded=100;
+let copChaseData={skaterPos:0,copPos:-20,active:false,interval:null};
+let frameCount=0;
+let dialogOpen=false,eventOpen=false,chaseOpen=false,shopOpen=false,compOpen=false;
+let logVisible=true;
+let weather={type:'clear',timer:0,nextChange:600};
+let rainDrops=[];
+let videoStoreFound=false;
+let npcTradesDone={};
+
+// ════════════════════════════════════════════
+//  WEATHER
+// ════════════════════════════════════════════
+const WEATHER_TYPES=['clear','clear','clear','clear','cloudy','cloudy','drizzle','rain'];
+const WEATHER_LABELS={'clear':'☀️ Clear','cloudy':'☁️ Cloudy','drizzle':'🌦 Drizzle','rain':'🌧 Rain'};
+function tickWeather(){
+  weather.timer++;
+  if(weather.timer>=weather.nextChange){
+    weather.timer=0;
+    weather.nextChange=400+Math.floor(Math.random()*600);
+    const prev=weather.type;
+    weather.type=WEATHER_TYPES[Math.floor(Math.random()*WEATHER_TYPES.length)];
+    if(weather.type!==prev){
+      document.getElementById('weather-badge').textContent=WEATHER_LABELS[weather.type]||'☀️';
+      if(weather.type==='rain') showToast('🌧 It started raining. Grounds get slick — watch out.');
+      else if(weather.type==='clear'&&(prev==='rain'||prev==='drizzle')) showToast('☀️ Rain cleared up. Spots are open.');
+    }
+  }
+  // Rain particles
+  const wc=document.getElementById('weather-overlay');
+  if(weather.type==='rain'||weather.type==='drizzle'){
+    wc.style.display='block';wc.width=VIEW_W;wc.height=VIEW_H+46;
+    const wx=wc.getContext('2d');wx.clearRect(0,0,VIEW_W,VIEW_H+46);
+    const count=weather.type==='rain'?80:30;
+    while(rainDrops.length<count) rainDrops.push({x:Math.random()*VIEW_W,y:Math.random()*(VIEW_H+46),spd:6+Math.random()*6,len:8+Math.random()*10});
+    wx.strokeStyle=weather.type==='rain'?'rgba(180,200,255,0.35)':'rgba(180,200,255,0.18)';
+    wx.lineWidth=1;
+    for(const d of rainDrops){
+      wx.beginPath();wx.moveTo(d.x,d.y);wx.lineTo(d.x-2,d.y+d.len);wx.stroke();
+      d.y+=d.spd;d.x-=1;
+      if(d.y>VIEW_H+46){d.y=0;d.x=Math.random()*VIEW_W;}
+    }
+  } else {
+    wc.style.display='none';rainDrops=[];
+  }
+}
+function isWet(){return weather.type==='rain'||weather.type==='drizzle';}
+function weatherSpeedMod(){return isWet()?0.85:1;}
+
+// ════════════════════════════════════════════
+//  TIME
+// ════════════════════════════════════════════
+function advTime(m){
+  gameTime.m+=m;
+  while(gameTime.m>=60){gameTime.m-=60;gameTime.h++;}
+  if(gameTime.h>=23){gameTime.h=9;gameTime.m=0;log('story','New day. You wake up at Old Church Skates.');}
+}
+function timeStr(){
+  const h=gameTime.h%12||12,ap=gameTime.h<12?'AM':'PM';
+  return `${h}:${String(gameTime.m).padStart(2,'0')}${ap}`;
+}
+function isAfter4PM(){return gameTime.h>=16;}
+function isMorning(){return gameTime.h>=6&&gameTime.h<12;}
+
+// ════════════════════════════════════════════
+//  TRICKS / UPGRADES / ETC
+// ════════════════════════════════════════════
+const TRICKS=['Kickflip','Heelflip','360 Flip','Backside 180','Frontside 180','Nosegrind','5-0 Grind','50-50 Grind','Boardslide','Noseslide','Manual','Nose Manual','Crooked Grind','Smith Grind','Feeble Grind','Varial Flip','Hardflip','Ollie','Pop Shove-it','Inward Heel','Bluntslide','Tailslide','Nollie','Switch Ollie','Frontside Flip'];
+const COMPLIMENTS=['Clean catch!','Textbook.','Going in the video.','First try!','Steezy as hell.','Caught it super clean.','Whole crew stopped to watch.','Best trick of the session.','Absolutely locked in.','Crowd goes wild.','Rolled away perfect.','That one was for the homies.'];
+const BAILS=['Slammed hard','Caught a wheel','Rolled the ankle a little','Went over the bars','Wobbled out at the last second','Speed wobbles got you'];
+const RIVALS=[
+  {name:'Tony',base:42,style:'Tech'},{name:'Kira',base:55,style:'Street'},
+  {name:'Marcus',base:62,style:'Vert'},{name:'Jess',base:36,style:'Cruiser'},
+  {name:'Ramon',base:68,style:'Street'},{name:'Devon',base:58,style:'Tech'},
+  {name:'Lisa',base:45,style:'Cruiser'},{name:'Zach',base:71,style:'Vert'},
+];
+const UPGRADES=[
+  {n:'Board Control +1',d:'Cleaner landings',a:()=>skater.trickLevel++},
+  {n:'Stamina +20',d:'More stamina cap',a:()=>{skater.maxStamina+=20;skater.stamina=Math.min(skater.stamina+20,skater.maxStamina);}},
+  {n:'Street Cred +25',d:'Instant rep boost',a:()=>{skater.rep+=25;}},
+  {n:'Cash Flow',d:'Earn more per session',a:()=>{skater.cashMult=(skater.cashMult||1)+0.3;}},
+  {n:'Bail Reflexes',d:'Better cop escape',a:()=>{skater.bailBonus=(skater.bailBonus||0)+12;}},
+  {n:'Local Legend',d:'+5 rep per landed trick',a:()=>{skater.localLegend=(skater.localLegend||0)+5;}},
+  {n:'Hype Machine',d:'Build hype 50% faster',a:()=>{skater.hypeMult=(skater.hypeMult||1)+0.5;}},
+  {n:'Contest Ready',d:'+15 comp base score',a:()=>{skater.compBonus=(skater.compBonus||0)+15;}},
+];
+
+// ════════════════════════════════════════════
+//  SPOTS
+// ════════════════════════════════════════════
+const SPOTS=[
+  {id:'old_church_mall',  name:'Old Church Skates',       wx:2140,wy:1490,w:200,h:90,
+   type:'HQ',col:'#c0392b',labelCol:'#f5c518',
+   desc:"Your home base. Old Church Skates, run by Rob and Shawn, inside the Old Church Mall on Ridge Road. The back parking lot is smooth flat paradise. The loading dock on the east side is a perfect ledge. Rob keeps shop decks under the counter for kids who snap theirs.",
+   safety:'safe',safetyTxt:'Rob and Shawn run this. Total home territory.',
+   terrain:'Smooth back parking lot, loading dock ledge, front curb cuts, brick plaza',
+   repNeeded:0,repGain:6,hasCops:false,hasEvent:true,eventChance:.3,isShop:true,
+   tricks:['Loading dock 50-50','Back lot manual','Curb kickflip','Front plaza noseslide']},
+
+  {id:'old_church_video', name:'Old Church Video',         wx:2140,wy:1600,w:160,h:70,
+   type:'Secret',col:'#8e44ad',labelCol:'#cc88ff',
+   desc:"Hidden in the back corridor of the Old Church Mall. Dim lights. VHS tapes floor to ceiling. Movie posters covering every wall — T2, Jurassic Park, Point Break, The Sandlot. A mini fridge stocked with 50-cent sodas. Time moves differently here.",
+   safety:'safe',safetyTxt:'Completely off the grid. No cop has ever been here.',
+   terrain:'Carpeted floor — no skating here, just vibes',
+   repNeeded:0,repGain:15,hasCops:false,hasEvent:true,eventChance:.99,isSecret:true,hiddenUntilFound:true,
+   tricks:['Doorway kickflip on the way out']},
+
+  {id:'marks_pizza',      name:"Mark's Pizzeria",          wx:1960,wy:1490,w:140,h:90,
+   type:'Food',col:'#c0392b',labelCol:'#ff8888',
+   desc:"Mark's Pizza on Ridge Road. The after-skate ritual for every crew that's rolled through Webster. Two slices and a Sprite under $4. Mark has watched skaters use his curb for 30 years and never said anything. The curb out front has a legendary wax job.",
+   safety:'safe',safetyTxt:"Mark doesn't care. Waxed curb is fair game.",
+   terrain:"Front curb with legendary wax, parking lot edge, step out back",
+   repNeeded:0,repGain:3,hasCops:false,hasEvent:true,eventChance:.4,isFood:true,foodCost:4,foodSta:40,
+   tricks:["Mark's curb grind",'Front step ollie','Parking lot kickflip']},
+
+  {id:'burger_joint',     name:"McDonald's / Burger Joint", wx:1620,wy:1490,w:160,h:90,
+   type:'Food',col:'#e67e22',labelCol:'#ffcc44',
+   desc:"The McDonald's off Ridge Road. Free water from the fountain — just walk up and they hand you a cup. The crew meets here between sessions. Big empty grass field out back is usually good for killing time. In July sometimes there's a carnival back there.",
+   safety:'safe',safetyTxt:"Nobody hassles you. Free water is free water.",
+   terrain:'Parking lot curb cuts, drive-thru lane gap, grass field behind',
+   repNeeded:0,repGain:2,hasCops:false,hasEvent:true,eventChance:.25,isFood:true,foodCost:0,foodSta:15,foodFree:true,
+   tricks:['Drive-thru lane gap','Parking curb line']},
+
+  {id:'spokes_wheels',    name:'Spokes & Wheels',           wx:1820,wy:1490,w:150,h:90,
+   type:'Shop',col:'#27ae60',labelCol:'#88ff88',
+   desc:"The crew's second home. Bob lets you hang in the back parking lot all day. He keeps old skate decks behind the counter. The loading ramp out back is legendary. Prices are fair and Bob knows his stuff.",
+   safety:'safe',safetyTxt:"Bob's place. Full permission. Always welcome.",
+   terrain:'Back parking lot with full permission, loading ramp, shop ledge out front',
+   repNeeded:10,repGain:9,hasCops:false,hasEvent:true,eventChance:.35,isShop:true,
+   tricks:['Loading ramp grind','Back lot manual','Shop ledge boardslide']},
+
+  {id:'kircher_park',     name:'Kircher Park',              wx:1620,wy:1700,w:200,h:170,
+   type:'Park',col:'#27ae60',labelCol:'#88ff88',
+   desc:"Kircher Park off Holt Road. Smooth blacktop basketball court with clean edges. A concrete retaining wall about 20 feet long — a perfect manual pad. Quiet, shaded, zero heat from anyone ever. Mike discovered this wall and kept it secret for six months.",
+   safety:'safe',safetyTxt:'Pure neighborhood vibes. Zero issues ever.',
+   terrain:'Blacktop court, retaining wall manual pad, winding path edges',
+   repNeeded:5,repGain:8,hasCops:false,hasEvent:true,eventChance:.2,
+   tricks:['Retaining wall 5-0','Basketball court flat line','Path gap ollie','Manual pad line']},
+
+  {id:'lapham_park',      name:'Lapham Park',               wx:2360,wy:1700,w:200,h:170,
+   type:'Park',col:'#27ae60',labelCol:'#88ff88',
+   desc:"Lapham Park with the pavilion and open blacktop lot empty every Sunday morning. Concrete edging around the pavilion is perfect for nosegrinds. The three-stair by the main entrance has seen more kickflips than you can count. Jason films here on weekend mornings.",
+   safety:'safe',safetyTxt:"Nobody shows up before noon. Golden morning window.",
+   terrain:'Pavilion concrete edge, open blacktop, 3-stair entrance, path ledges',
+   repNeeded:8,repGain:10,hasCops:false,hasEvent:true,eventChance:.22,
+   tricks:['Pavilion nosegrind','3-stair ollie','Blacktop manual line','Curb to ledge combo']},
+
+  {id:'north_ponds',      name:'North Ponds Park',          wx:1500,wy:2100,w:260,h:220,
+   type:'Park',col:'#1a5c1a',labelCol:'#44cc44',
+   desc:"North Ponds Park. Big flat open space by the water. Good for cruising, doing nothing, and sitting on your board watching the ducks. Sometimes the whole crew ends up here just to decompress. Stamina regens faster here.",
+   safety:'safe',safetyTxt:'Public park. Zero issues.',
+   terrain:'Flat blacktop path, concrete edge by water, open grass',
+   repNeeded:0,repGain:2,hasCops:false,hasEvent:true,eventChance:.15,isRestSpot:true,
+   tricks:['Path manual line','Concrete edge grind','Flat ground combo']},
+
+  {id:'gas_station',      name:'Holt Rd Gas Station',       wx:3100,wy:900,w:180,h:130,
+   type:'Food',col:'#e67e22',labelCol:'#ffaa55',
+   desc:"Cheap soda from the fountain, a hot dog rotating since this morning, two bags of chips. The concrete apron around the pumps is wide, flat, and smooth. The pump island curb lip is an underrated grind spot.",
+   safety:'safe',safetyTxt:'Gas attendant does not care at all.',
+   terrain:'Wide flat pump apron, pump island curb lip, dumpster roll-up',
+   repNeeded:0,repGain:3,hasCops:false,hasEvent:true,eventChance:.3,isFood:true,foodCost:4,foodSta:28,
+   tricks:['Pump island manual','Curb lip boardslide','Flat ground line']},
+
+  {id:'spry_middle',      name:'Spry Middle School',        wx:2960,wy:1490,w:240,h:170,
+   type:'School',col:'#e8372a',labelCol:'#ff4444',
+   desc:"Spry Middle School on Schlegel Road. A four-stair with a metal rail ground smooth over years. The parking lot behind is empty on weekends. The Webster PD runs routine checks here without fail. This is where you will get chased. Every time.",
+   safety:'danger',safetyTxt:'COPS PATROL HERE. High chance every visit.',
+   terrain:'4-stair handrail, parking lot curbs, front wall ledge, loading dock',
+   repNeeded:20,repGain:18,hasCops:true,hasEvent:true,eventChance:.5,okTime:'never',
+   tricks:['4-stair handrail 50-50','Front wall noseslide','Parking lot curb line']},
+
+  {id:'xerox_fcu',        name:'Xerox Federal Credit Union',wx:3360,wy:1490,w:200,h:100,
+   type:'Plaza',col:'#9b59b6',labelCol:'#cc88ff',
+   desc:"Perfect marble ledge running the full length of the building. Parking lot behind is empty after 5pm. Security guard does rounds every hour. After 4pm he's gone for the day. That's your window.",
+   safety:'warn',safetyTxt:'After 4pm only — guard leaves at 4. Camera on corner.',
+   terrain:'Full marble front ledge, smooth rear parking lot, entrance steps',
+   repNeeded:25,repGain:16,hasCops:false,hasEvent:true,eventChance:.4,okTime:'after4',
+   tricks:['Marble ledge boardslide','Full nosegrind','Parking lot gap','Entrance step line']},
+
+  {id:'cvs',              name:'CVS Pharmacy',              wx:2520,wy:1490,w:160,h:90,
+   type:'Street',col:'#e74c3c',labelCol:'#ff8888',
+   desc:"The CVS on Ridge Road. The drive-through lane creates a perfect gap. The handicap ramp has a rail secretly waxed by the crew. Pharmacist inside has called the cops twice in five years — mostly fine though.",
+   safety:'warn',safetyTxt:"Usually OK. Pharmacist occasionally calls it in.",
+   terrain:'Drive-thru gap, waxed ramp rail, front plaza curb, parking lot flat',
+   repNeeded:15,repGain:12,hasCops:false,hasEvent:true,eventChance:.3,okTime:'mostly',
+   tricks:['Drive-thru gap ollie','Ramp rail boardslide','Front curb 50-50']},
+
+  {id:'daves_apartments', name:"Dave's Apartments",         wx:3260,wy:1700,w:200,h:170,
+   type:'Street',col:'#e67e22',labelCol:'#ffaa55',
+   desc:"Dave's apartment complex off Schlegel. Mid-century brick building with the perfect long concrete ledge running the full length of the north side. Three sets of two stairs connect the parking areas. Dave the super ignores skating unless you block the lot.",
+   safety:'warn',safetyTxt:"Dave ignores it unless you block the driveway.",
+   terrain:'Full-length building ledge, 3x two-stair sets, tiered parking lot',
+   repNeeded:22,repGain:15,hasCops:false,hasEvent:true,eventChance:.3,
+   tricks:['Building ledge 50-50','2-stair to manual','Tiered lot line','Brick ledge nosegrind']},
+
+  {id:'maplewood_nursing',name:'Maplewood Nursing Home',    wx:3160,wy:1490,w:160,h:90,
+   type:'Street',col:'#2a6dd9',labelCol:'#88aaff',
+   desc:"Maplewood Nursing Home on Schlegel Road. Long smooth concrete wheelchair ramp. The circular driveway has a low concrete center island. Staff has never called the cops. A few residents come to the window to watch and cheer.",
+   safety:'safe',safetyTxt:"Residents cheer from windows. Staff never calls it in.",
+   terrain:'Wheelchair ramp edge, circular driveway island, smooth concrete entrance',
+   repNeeded:18,repGain:13,hasCops:false,hasEvent:true,eventChance:.25,
+   tricks:['Wheelchair ramp edge grind','Driveway island manual','Entrance step ollie']},
+
+  {id:'wegmans_dock',     name:'Wegmans Loading Dock',      wx:3360,wy:900,w:200,h:130,
+   type:'Street',col:'#e67e22',labelCol:'#ffaa55',
+   desc:"The Holt Road Wegmans loading dock. About 18 inches high with a perfect metal lip. The back service road is flat and wide. Security guard Bobby used to skate in the 90s and is known to look the other way.",
+   safety:'warn',safetyTxt:"Bobby sometimes looks the other way before 9am.",
+   terrain:'18-inch dock metal lip, wide service road, dock stairs, dock ramp',
+   repNeeded:28,repGain:18,hasCops:false,hasEvent:true,eventChance:.35,
+   tricks:['Dock lip 50-50','Dock grind to fakie','Service road manual line']},
+
+  {id:'dentist_250',      name:'Dentist Office Lot',        wx:3100,wy:1200,w:160,h:110,
+   type:'Street',col:'#2a6dd9',labelCol:'#88aaff',
+   desc:"The dentist office on 250. The parking lot has a natural inclined ramp where the blacktop meets the building — not on purpose, just the way it settled. Perfect after 4 when they close up. Pure accidental skate architecture.",
+   safety:'safe',safetyTxt:"After 4pm only — they close at 4. Then it's all yours.",
+   terrain:'Natural blacktop incline, smooth lot, low curb cut',
+   repNeeded:12,repGain:10,hasCops:false,hasEvent:true,eventChance:.2,okTime:'after4',
+   tricks:['Incline manual','Blacktop line','Low curb grind']},
+
+  {id:'zazs_bar',         name:"Zaz's Bar",                 wx:2200,wy:2500,w:160,h:100,
+   type:'Street',col:'#c0392b',labelCol:'#ff8888',
+   desc:"Zaz's Bar in the village. There's a concrete incline behind it that's completely unintentional and perfectly shaped. Nobody from the bar ever comes back here. Anytime spot.",
+   safety:'safe',safetyTxt:"Nobody from the bar ever comes back here.",
+   terrain:"Concrete incline, smooth flat behind, ledge on north side",
+   repNeeded:30,repGain:14,hasCops:false,hasEvent:true,eventChance:.25,
+   tricks:['Incline grind','Behind-bar manual','North ledge noseslide']},
+
+  {id:'village_church',   name:'Village Church',            wx:1880,wy:2500,w:180,h:140,
+   type:'Street',col:'#888855',labelCol:'#cccc88',
+   desc:"Village church in the square. Gap between the buildings, three steps on the south side, flat ground everywhere. Complete silence on weekdays. They don't mind skaters as long as you're not there Sunday morning.",
+   safety:'safe',safetyTxt:"Completely fine on weekdays. Quiet and smooth.",
+   terrain:'3-step with rail, church gap, smooth flat ground everywhere',
+   repNeeded:25,repGain:12,hasCops:false,hasEvent:true,eventChance:.2,
+   tricks:['3-step rail grind','Church gap ollie','Flat ground combo']},
+
+  {id:'ridgecrest_lot',   name:'Ridgecrest — The Lot',      wx:3360,wy:1180,w:200,h:180,
+   type:'Hangout',col:'#27ae60',labelCol:'#88ff88',
+   desc:"The Ridgecrest Recreation Center lot off Ebner Drive. Smooth, wide, curb cut on every side. The whole Webster scene gathered here. Rumor is the town has been talking about putting in a real skate park.",
+   safety:'safe',safetyTxt:"Rec center parking. Basically public property.",
+   terrain:'Wide smooth lot, curb cuts on all sides, low barrier rails',
+   repNeeded:0,repGain:7,hasCops:false,hasEvent:true,eventChance:.3,isRidgecrest:true,
+   tricks:['Parking lot line','Curb cut manual','Low barrier grind','Flat ground combo']},
+
+  {id:'ridgecrest_park',  name:'Ridgecrest Skate Park',     wx:3360,wy:1180,w:200,h:180,
+   type:'Skatepark',col:'#27ae60',labelCol:'#f5c518',
+   desc:"You did it. After years of grinding every curb in Webster and running from every cop — the town built the park. Ridgecrest Skate Park. Fully concrete, fully legal, fully yours. Quarter pipes, rails, mini bowl, flat bar, pyramid.",
+   safety:'safe',safetyTxt:"100% legal. Cops come by to wave, not chase.",
+   terrain:'Full concrete — quarter pipes, rails, mini bowl, flat bar, pyramid',
+   repNeeded:999,repGain:20,hasCops:false,hasEvent:false,unlockOnly:true,hasComp:true,
+   tricks:['Frontside air','5-0 the rail','Rock to fakie','Mini bowl line','360 flip','Nosegrind','Full run']},
+];
+
+// ════════════════════════════════════════════
+//  CREW
+// ════════════════════════════════════════════
+const CREW_DATA=[
+  {id:'rob',    name:'Rob',      spotId:'old_church_mall',   desc:"Rob co-owns Old Church Skates. Been building the Webster scene since before you could ollie. If Rob vouches for you, every door opens."},
+  {id:'shawn',  name:'Shawn',    spotId:'old_church_mall',   desc:"Shawn co-owns Old Church Skates with Rob. Handles street knowledge, spot maps, crew connections. Knows every inch of this village."},
+  {id:'nick',   name:'Nick',     spotId:'ridgecrest_lot',    desc:"Grew up two blocks from Old Church Skates. Skating Ridge Road since age nine. Rob and Shawn basically raised the whole crew through that shop."},
+  {id:'bob',    name:'Bob',      spotId:'spokes_wheels',     desc:"Runs Spokes and Wheels but also shreds. 34 years old, still the most stylish skater in Webster. His backroom is a second home for the crew."},
+  {id:'mike',   name:'Mike',     spotId:'kircher_park',      desc:"Quiet but has the cleanest flatground in Monroe County. Discovered the Kircher Park retaining wall and kept it secret for six months."},
+  {id:'jason',  name:'Jason',    spotId:'lapham_park',       desc:"Films everything on his camcorder. Has a whole shelf of VHS tapes back home labeled by spot and date. Found Lapham Park on a Sunday morning run and has been filming there ever since."},
+  {id:'danny',  name:'Danny',    spotId:'daves_apartments',  desc:"Lives in Dave's Apartments. Has been skating that building ledge his whole life. Will walk you through the perfect line."},
+  {id:'chris',  name:'Chris',    spotId:'wegmans_dock',      desc:"The Wegmans dock guy. Bobby the security guard knows him by name. That relationship is worth its weight in gold."},
+  {id:'cody',   name:'Cody',     spotId:'old_church_mall',   desc:"Seventeen, been skating since he was eight. Has a new Powell. Might sell you his old Santa Cruz if you catch him in a good mood."},
+  {id:'matt',   name:'Matt',     spotId:'spry_middle',       desc:"Knows the school spots better than anyone. Took a spill on that 4-stair last spring but still goes back. Respect."},
+  {id:'lisa',   name:'Lisa',     spotId:'lapham_park',       desc:"Kills it on the cruiser. Has been doing manual lines at Lapham since forever and knows every crack in that blacktop."},
+  {id:'devon',  name:'Devon',    spotId:'north_ponds',       desc:"Chills at North Ponds between sessions. Has the most relaxed style of anyone in the crew. Knows every quiet spot in Webster."},
+  {id:'teresa', name:'Teresa',   spotId:'village_church',    desc:"Village local. Has been skating the church steps since before any of the current crew showed up. Knows Zaz's incline like the back of her hand."},
+  {id:'ricky',  name:'Ricky',    spotId:'zazs_bar',          desc:"Found the concrete incline behind Zaz's Bar two years ago. Has never told anyone outside the crew. Now he's telling you."},
+  {id:'marcus', name:'Marcus',   spotId:'ridgecrest_lot',    desc:"The vert guy in a flat-ground world. Waiting for Ridgecrest Park to open so he finally has a proper ramp. Building rep in the meantime."},
+];
+
+// ════════════════════════════════════════════
+//  SPOT TIME GATE CHECK
+// ════════════════════════════════════════════
+function isSpotOpen(sp){
+  if(sp.okTime==='after4') return isAfter4PM();
+  if(sp.okTime==='never') return false;
+  if(sp.okTime==='mostly') return Math.random()>0.18;
+  return true;
+}
+
+// ════════════════════════════════════════════
+//  EVENTS
+// ════════════════════════════════════════════
+const EVENTS={
+  old_church_video:[
+    {icon:'🎬',title:'Point Break Is On',
+     desc:"Someone hooked up a VCR and Point Break is playing. The scene where Johnny Utah is skating. You sit on the carpet and watch for twenty minutes. The 50-cent soda is ice cold. You have not felt this at peace in years.",
+     choices:[{l:'Watch the whole scene (+50 STA +30 HYPE)',a:()=>{skater.stamina=Math.min(skater.maxStamina,skater.stamina+50);skater.hype=Math.min(skater.maxHype,skater.hype+30);log('win','Point Break on VHS. Full spiritual recharge. +50 STA, +30 HYPE.');closeEvent();}}]},
+    {icon:'🧃',title:'The 50-Cent Soda Wall',
+     desc:"The mini fridge is fully stocked. RC Cola, Clearly Canadian, a Surge, a Jolt Cola, and three mystery flavors with labels so faded you cannot read them. All 50 cents.",
+     choices:[{l:'Grab a mystery flavor (+30 STA)',a:()=>{const s=['RC Cola','Clearly Canadian','Surge','Jolt Cola','Mystery Orange','Mystery Grape'];skater.stamina=Math.min(skater.maxStamina,skater.stamina+30);if(skater.cash>=0.5)skater.cash-=0.5;log('win','50-cent '+s[Math.floor(Math.random()*s.length)]+'. Cold as a dream. +30 STA.');closeEvent();}}]},
+    {icon:'🎥',title:'Terminator 2 Poster',
+     desc:"Floor-to-ceiling original T2 one-sheet. The good version with the motorcycle. You stand in front of it for a full minute. Somehow this gives you clarity.",
+     choices:[{l:'Absorb the energy (trick level up!)',a:()=>{skater.trickLevel++;log('win','T2 poster energy transferred. Trick level UP.');closeEvent();}}]},
+    {icon:'📼',title:'The Sandlot Is On the Shelf',
+     desc:"Right there. The Sandlot. VHS. You played it at least 80 times as a kid. The guy at the counter sees you looking. Dollar fifty for the whole night, he says.",
+     choices:[{l:'Rent it ($2 → +10 REP +20 HYPE)',a:()=>{if(skater.cash>=2){skater.cash-=2;skater.rep+=10;skater.hype+=20;log('win','Rented The Sandlot. Webster sacred text. +10 REP, +20 HYPE.');}else{log('warn',"No $2. You stand there for a moment.");}closeEvent();}}]},
+    {icon:'✨',title:'The Back Room',
+     desc:"There is a beaded curtain at the back. Nobody has ever told you what's behind it. The counter guy is asleep. You could look.",
+     choices:[{l:'Go through the curtain',a:()=>{const magic=['A single perfect wooden ramp, hand-built, lit by one bare bulb. You skate it alone for ten minutes.','A second mini fridge. Inside: one more Surge and a note that says GOOD LUCK.','A wall of nothing but skate VHS — Video Days, Questionable, Mouse, Welcome to Hell. Every one.','Just storage, says a voice from nowhere. You see nothing. You leave.'];log('win','* '+magic[Math.floor(Math.random()*magic.length)]);skater.hype=Math.min(skater.maxHype,skater.hype+40);closeEvent();}}]},
+    {icon:'🌀',title:'Time Moves Differently Here',
+     desc:"You came in at 2pm. The clock on the wall says 2pm. Your watch says 4:15pm. The counter guy is reading a newspaper from 1994.",
+     choices:[{l:'Accept this and move on (+35 HYPE +8 REP)',a:()=>{skater.hype=Math.min(skater.maxHype,skater.hype+35);skater.rep+=8;log('win','Old Church Video does what it does. Time is a flat circle. +35 HYPE +8 REP.');closeEvent();}}]},
+  ],
+  old_church_mall:[
+    {icon:'🛹',title:'Rob Opens Up the Back',
+     desc:'"Come on back," Rob says. He digs out a fresh deck from under the register — shrink wrap still on it. "Shop deck. On the house if you film something."',
+     choices:[{l:'Take the deck (+15 REP +20 HYPE)',a:()=>{skater.rep+=15;skater.hype+=20;log('crew','Rob handed you a shop deck. Old Church backing. +15 REP.');closeEvent();}}]},
+    {icon:'📋',title:"Shawn's Spot Map",
+     desc:"Shawn spreads a hand-drawn map on the glass counter. Every spot in the village ranked by terrain, cop risk, and best time of day. Years of fieldwork. Keep it.",
+     choices:[{l:'Study the map (+12 REP)',a:()=>{skater.rep+=12;log('crew',"Shawn's spot map. The full Webster knowledge base. +12 REP.");closeEvent();}}]},
+    {icon:'👴',title:'Old Guy Remembers',
+     desc:"A man in his 60s leans against a pillar watching you skate the back lot. Used to hang out here every day in '87. He pulls a $5 bill from his wallet. Keep it going, kid.",
+     choices:[{l:'Take the $5',a:()=>{skater.cash+=5;log('crew','Old-timer gave you $5. Webster parking lot solidarity.');closeEvent();}}]},
+    {icon:'📦',title:'Loading Dock Fresh Pour',
+     desc:"You peek around the east side of the mall. The loading dock lip is freshly poured concrete — whoever repaired it did it perfectly smooth.",
+     choices:[{l:'First to skate it (+10 REP +15 HYPE)',a:()=>{skater.rep+=10;skater.hype+=15;log('win','First person to grind the new loading dock lip. +10 REP.');closeEvent();}}]},
+  ],
+  marks_pizza:[
+    {icon:'🍕',title:"Mark's On the House",
+     desc:'"You skate good," Mark says without looking up. He slides two slices across the counter. "On the house. Tell your friends."',
+     choices:[{l:'Free pizza (+35 STA)',a:()=>{skater.stamina=Math.min(skater.maxStamina,skater.stamina+35);log('crew',"Free pizza from Mark. +35 STA.");closeEvent();}}]},
+    {icon:'🛹',title:'Mark Has Intel',
+     desc:'"The loading dock at the mall — concrete guy just repoured it. Smoother than anything in this village." He refills your Sprite.',
+     choices:[{l:'Thanks Mark (+5 REP)',a:()=>{skater.rep+=5;log('crew','Mark tipped you off. +5 REP.');closeEvent();}}]},
+  ],
+  burger_joint:[
+    {icon:'💧',title:'Free Water',
+     desc:"You walk up to the counter and ask for water. The kid hands over a cup without a word. Ice cold. Sometimes simple is everything.",
+     choices:[{l:'Drink it (+20 STA, free)',a:()=>{skater.stamina=Math.min(skater.maxStamina,skater.stamina+20);log('story','Free water from the counter. +20 STA. Every cent counts.');closeEvent();}}]},
+    {icon:'🎡',title:'Carnival Out Back',
+     desc:"It's July and someone set up a full carnival in the field out back. Rides, food, music. The whole neighborhood is here. Your reputation soars just being seen.",
+     choices:[{l:'Walk through (+15 REP +30 HYPE)',a:()=>{if(gameTime.h>=6&&gameTime.h<=8){skater.rep+=15;skater.hype+=30;log('win','Carnival in July. Webster royalty. +15 REP, +30 HYPE.');}else{log('story','No carnival today.');}closeEvent();}}]},
+  ],
+  gas_station:[
+    {icon:'🥤',title:'Fuel Up',
+     desc:"Two fountain sodas, a bag of chips, a hot dog rotating since 8am. Total $3.50. Eat it on the curb and feel recharged.",
+     choices:[{l:'Eat and recover (+28 STA)',a:()=>{skater.stamina=Math.min(skater.maxStamina,skater.stamina+28);skater.cash=Math.max(0,skater.cash-4);log('crew','Fueled up. Gas station soda hits different. +28 STA.');closeEvent();}}]},
+    {icon:'🚛',title:'Delivery Truck Gap',
+     desc:"A delivery truck parks at the side leaving a perfect 4-foot gap to the curb. Maybe 5 minutes before the driver comes back.",
+     choices:[{l:'Go for the truck gap',a:()=>{if(Math.random()<0.6){log('trick','TRUCK GAP LANDED. Driver came back and slow-clapped.');skater.rep+=8;skater.hype+=12;}else{log('warn','Came up short. Ankle hurts.');skater.stamina-=15;}closeEvent();}}]},
+  ],
+  kircher_park:[
+    {icon:'🌲',title:"Mike's Secret Wall",
+     desc:"Mike is already here, skating the retaining wall alone. I've been keeping this on the low. But you can know about it. He shows you the full manual pad line.",
+     choices:[{l:'Skate the line (+12 REP)',a:()=>{skater.rep+=12;log('crew','Mike shared the Kircher wall line. Crew spot unlocked.');closeEvent();}}]},
+  ],
+  lapham_park:[
+    {icon:'🎥',title:'Jason Is Filming',
+     desc:"Jason has his camcorder out and the morning light is perfect. He's got a fresh tape in. Get on that 3-stair — the shadow angle is right and he's already rolling.",
+     choices:[{l:'Go for the clip',a:()=>{if(Math.random()<0.65+(skater.trickLevel||1)*0.05){log('win','PERFECT CLIP. Jason got it on tape. That one is going in the video.');skater.rep+=14;skater.hype+=18;}else{log('trick','Slammed in front of the camcorder. Jason: rewound over it. Never happened.');skater.stamina-=12;}closeEvent();}}]},
+  ],
+  north_ponds:[
+    {icon:'🌊',title:'By the Water',
+     desc:"Devon is here, sitting on his board by the pond. You two don't say much for a while. That's fine. After a bit you feel genuinely rested.",
+     choices:[{l:'Sit a while (+40 STA)',a:()=>{skater.stamina=Math.min(skater.maxStamina,skater.stamina+40);advTime(20);log('story','North Ponds. Quiet. +40 STA.');closeEvent();}}]},
+  ],
+  spry_middle:[
+    {icon:'🚔',title:'Routine Police Check',
+     desc:'"Hey! Off the steps!" A Webster PD cruiser has pulled up. The officer is already on the radio. Three seconds.',
+     choices:[{l:'RUN',a:()=>startCopChase('spry_middle')},{l:'Drop board and walk calmly',a:()=>{if(Math.random()<0.45){log('crew','Blended in. Officer drove off.');}else{log('cop','Officer saw the board. Warning issued.');skater.rep=Math.max(0,skater.rep-5);}closeEvent();}}]},
+  ],
+  xerox_fcu:[
+    {icon:'⚠',title:'Security Does His Round',
+     desc:"The guard is doing his hourly walk. He pauses and looks toward the parking lot. You are mid-line on the marble ledge.",
+     choices:[{l:'Bail and disappear',a:()=>{log('warn','Smart bail. He looked right at you and somehow did not react.');closeEvent();}},{l:'Finish the line',a:()=>{if(Math.random()<0.4){log('trick','FINISHED IT. Guard tapped the glass. Move.');skater.rep+=6;}else{log('cop','Guard came outside.');skater.rep=Math.max(0,skater.rep-4);}closeEvent();}}]},
+  ],
+  cvs:[
+    {icon:'💊',title:'Pharmacist Sees You',
+     desc:"The pharmacist is watching from behind the counter with arms crossed. She reaches for the phone.",
+     choices:[{l:'One more and I am gone',a:()=>{if(Math.random()<0.5){log('trick','Got one more in. She was still dialing when you left.');skater.rep+=5;}else{startCopChase('cvs');}closeEvent();}},{l:'Bail immediately',a:()=>{log('warn','Smart. Pharmacist put the phone down.');closeEvent();}}]},
+  ],
+  spokes_wheels:[
+    {icon:'🛹',title:"Bob's Back Room",
+     desc:'"Come in back," Bob says. He has a box of old decks. Back room smells like grip tape and old urethane.',
+     choices:[{l:'Hang in the back room (+8 REP +20 HYPE)',a:()=>{skater.hype+=20;skater.rep+=8;log('crew',"Bob's back room. +8 REP, +20 HYPE.");closeEvent();}}]},
+    {icon:'📰',title:'Bob Has Intel',
+     desc:'"Wegmans dock is empty Sunday mornings before 9," Bob says, packing a bearing. "Bobby clocks in at 9:15. You have a window."',
+     choices:[{l:'Filed (+4 REP)',a:()=>{log('crew','Bob gave you the Wegmans window. Sunday before 9.');skater.rep+=4;closeEvent();}}]},
+  ],
+  daves_apartments:[
+    {icon:'🏢',title:"Danny's Line",
+     desc:"Danny meets you out front and skates the full north ledge — 40 feet, nose to tail, no break. Then he looks at you. Your turn.",
+     choices:[{l:'Try to match Danny',a:()=>{if(Math.random()<0.5+(skater.trickLevel||1)*0.06){log('win',"Matched Danny's full ledge line. He nods once. That's everything.");skater.rep+=16;skater.hype+=22;}else{log('trick','"Close," Danny says. "Try it again."');skater.stamina-=12;}closeEvent();}}]},
+  ],
+  maplewood_nursing:[
+    {icon:'👵',title:'The Window Audience',
+     desc:"Halfway through a nosegrind you notice three residents watching from the first floor window. One of them is clapping. When you land it she holds up both thumbs.",
+     choices:[{l:'Skate the full line for them (+10 REP +25 HYPE)',a:()=>{skater.hype+=25;skater.rep+=10;log('crew','Residents watched. Standing ovation. +25 HYPE.');closeEvent();}}]},
+  ],
+  wegmans_dock:[
+    {icon:'📦',title:"Bobby Looks the Other Way",
+     desc:'"I am going inside for my break," Bobby says loudly, not making eye contact. "I will be back in fifteen minutes." He pauses. "Fifteen minutes," he repeats.',
+     choices:[{l:'15 minutes — GO (+18 REP +25 HYPE)',a:()=>{skater.stamina-=20;skater.rep+=18;skater.hype+=25;log('win',"BOBBY'S 15-MINUTE WINDOW. +18 REP, +25 HYPE.");closeEvent();}}]},
+  ],
+  dentist_250:[
+    {icon:'🌇',title:'After Hours Gold',
+     desc:"The lot empties out at 4pm like clockwork. You have the whole inclined section to yourself — smooth blacktop, perfect angle, zero witnesses.",
+     choices:[{l:'Session it (+10 REP)',a:()=>{skater.rep+=10;skater.hype+=15;log('win','After-hours dentist lot session. Pure gold. +10 REP.');closeEvent();}}]},
+  ],
+  zazs_bar:[
+    {icon:'🍺',title:"Ricky's Incline",
+     desc:"Ricky walks you around back and shows you the incline. It's exactly as perfect as he said. He leans against the wall and watches as you figure out the line.",
+     choices:[{l:'Work the incline (+12 REP)',a:()=>{skater.rep+=12;skater.hype+=18;log('crew',"Ricky's incline behind Zaz's. Nobody knows about this. +12 REP.");closeEvent();}}]},
+  ],
+  village_church:[
+    {icon:'⛪',title:'Sunday Morning Exception',
+     desc:"Teresa is already there when you arrive, sliding the 3-step rail. She spots you and waves you over. The church is empty. Light is perfect.",
+     choices:[{l:'Skate it together (+10 REP)',a:()=>{skater.rep+=10;skater.hype+=14;log('crew','Teresa showed you the full church line. +10 REP.');closeEvent();}}]},
+  ],
+  ridgecrest_lot:[
+    {icon:'💬',title:'Crew Meetup',
+     desc:"Nick, Shawn, and Jason are all here. Someone mentions the town parks committee has actually been discussing a real skate park in this lot.",
+     choices:[{l:'Listen in (+6 REP)',a:()=>{log('crew','The town is talking about building the park. Keep building REP.');skater.rep+=6;closeEvent();}}]},
+    {icon:'📋',title:'Parks Committee Petition',
+     desc:"Jason pulls out a crumpled paper. Collecting signatures for the skate park proposal. I need names, he says.",
+     choices:[{l:'Sign it (+8 REP)',a:()=>{skater.rep+=8;log('crew','Signed the petition. +8 REP.');closeEvent();}}]},
+  ],
+};
+
+// ════════════════════════════════════════════
+//  GEAR
+// ════════════════════════════════════════════
+function initGear(){
+  skater.gear={
+    deck:    {name:'Beater Deck',    condition:100,speed:0,trick:0,grind:0},
+    trucks:  {name:'Generic Trucks', condition:100,speed:0,trick:0,grind:1},
+    wheels:  {name:'Worn 52mm',      condition:55, speed:-1,trick:0,grind:0},
+    bearings:{name:'Rusty ABEC-3',   condition:45, speed:-1,trick:0,grind:0},
+  };
+  skater.gearFlags={};
+}
+function gearScore(stat){
+  const g=skater.gear;
+  return (g.deck[stat]||0)+(g.trucks[stat]||0)+(g.wheels[stat]||0)+(g.bearings[stat]||0);
+}
+function overallGearCond(){
+  const g=skater.gear;
+  return (g.deck.condition+g.trucks.condition+g.wheels.condition+g.bearings.condition)/4;
+}
+function wearGear(act){
+  if(!skater?.gear)return;
+  const g=skater.gear;
+  if(act==='trick'){g.deck.condition=Math.max(0,g.deck.condition-(2+Math.random()*3));g.trucks.condition=Math.max(0,g.trucks.condition-(1+Math.random()*2));}
+  if(act==='grind'){g.trucks.condition=Math.max(0,g.trucks.condition-(3+Math.random()*4));g.wheels.condition=Math.max(0,g.wheels.condition-(2+Math.random()*3));}
+  if(act==='skate'){g.bearings.condition=Math.max(0,g.bearings.condition-0.18);g.wheels.condition=Math.max(0,g.wheels.condition-0.05);}
+  checkGearBreaks();updateGearHUD();
+}
+function checkGearBreaks(){
+  const g=skater.gear,f=skater.gearFlags;
+  if(g.trucks.condition<=0&&!f.truckBroken){f.truckBroken=true;showToast('💥 KINGPIN SNAPPED! Get new trucks.');log('warn','Trucks are shot. Shop up.');}
+  if(g.deck.condition<=0&&!f.deckSnapped){f.deckSnapped=true;showToast('💥 DECK SNAPPED!');log('warn','Board snapped.');}
+  if((g.wheels.condition<=0||g.bearings.condition<=0)&&!f.wheelsDone){f.wheelsDone=true;showToast('⚠ Wheels/bearings shot.');log('warn','Wheels or bearings done.');}
+}
+function updateGearHUD(){
+  if(!skater?.gear)return;
+  const c=overallGearCond();
+  const el=document.getElementById('hud-gear');
+  if(parkBuilt){el.textContent='Park Open! 🎉';el.style.color='#27ae60';return;}
+  const prog=Math.min(100,Math.floor((skater.rep/REP_FOR_PARK)*100));
+  el.textContent=`${prog}% Park | Gear:${c>60?'OK':c>25?'WRN':'BRK'} | Crew:${crewMet.length}`;
+  el.style.color=c>60?'#27ae60':c>25?'#e67e22':'#e8372a';
+}
+function gearStatusHTML(){
+  if(!skater?.gear)return '';
+  return ['deck','trucks','wheels','bearings'].map(p=>{
+    const c=skater.gear[p].condition;
+    const cls=c>60?'gear-ok':c>25?'gear-worn':'gear-broken';
+    return `<span class="${cls}">${p.toUpperCase()}: ${skater.gear[p].name} [${Math.round(c)}%]</span>`;
+  }).join('<br>');
+}
+
+// ════════════════════════════════════════════
+//  SHOP CATALOG — full expanded
+// ════════════════════════════════════════════
+const SHOP_CATALOG={
+  decks:[
+    {name:'Blind Reaper',         brand:'Blind',        price:42,speed:1,trick:2,grind:0,desc:'Street shape 7.75"'},
+    {name:'World Industries Flameboy',brand:'World Industries',price:38,speed:0,trick:1,grind:1,desc:'Classic 90s graphic'},
+    {name:'Powell Peralta',       brand:'Powell',       price:48,speed:1,trick:1,grind:1,desc:'Solid popsicle'},
+    {name:'Santa Cruz Screaming Hand',brand:'Santa Cruz',price:44,speed:0,trick:2,grind:1,desc:'Iconic shape'},
+    {name:'Creature Batwing',     brand:'Creature',     price:43,speed:0,trick:1,grind:2,desc:'Thick and grindy'},
+    {name:'Invisible Classic',    brand:'Invisible',    price:39,speed:1,trick:1,grind:1,desc:'Lightweight popsicle'},
+    {name:'151 Street',           brand:'151',          price:36,speed:0,trick:2,grind:1,desc:'Budget street shape'},
+    {name:'A-Team Natural',       brand:'A-Team',       price:41,speed:1,trick:2,grind:0,desc:'Clean shape, nice concave'},
+    {name:'Scarecrow Crow',       brand:'Scarecrow',    price:40,speed:0,trick:1,grind:2,desc:'Heavy grind machine'},
+    {name:"Shorty's Muska",       brand:"Shorty's",     price:46,speed:1,trick:2,grind:1,desc:'Chad Muska pro model'},
+    {name:'Rodney Mullen A-Team', brand:'A-Team',       price:52,speed:1,trick:3,grind:1,desc:'Mullen pro model — legendary flat tricks',legendary:true},
+    {name:'Scarecrow Misfits',    brand:'Scarecrow',    price:55,speed:1,trick:2,grind:3,desc:'The legendary Misfits collab. One of a kind.',legendary:true},
+  ],
+  trucks:[
+    {name:'Independent 149',   brand:'Independent', price:36,speed:0,trick:0,grind:3,desc:'Grinds forever'},
+    {name:'Venture Lows',      brand:'Venture',     price:28,speed:1,trick:1,grind:1,desc:'Good all-round'},
+    {name:'Grind King 8.0',    brand:'Grind King',  price:22,speed:0,trick:0,grind:2,desc:'Budget grind machine'},
+    {name:'Tensor Magnesium',  brand:'Tensor',      price:34,speed:1,trick:1,grind:2,desc:'Light magnesium alloy'},
+    {name:'Destructo D2',      brand:'Destructo',   price:26,speed:0,trick:1,grind:2,desc:'Solid street truck'},
+    {name:'Thunder 148',       brand:'Thunder',     price:32,speed:1,trick:2,grind:1,desc:'Responsive and quick'},
+  ],
+  wheels:[
+    {name:'Spitfire 52mm',       brand:'Spitfire',       price:24,speed:1,trick:0,grind:0,desc:'Classic formula'},
+    {name:'Bones STF 53mm',      brand:'Bones',          price:28,speed:2,trick:0,grind:0,desc:'Street tech formula'},
+    {name:'Ricta 54mm',          brand:'Ricta',          price:26,speed:1,trick:0,grind:1,desc:'Smooth on rough ground'},
+    {name:'Pig 52mm Street',     brand:'Pig',            price:23,speed:1,trick:1,grind:0,desc:'Durable street wheel'},
+    {name:'World Ind. 50mm',     brand:'World Industries',price:20,speed:0,trick:1,grind:0,desc:'Budget street wheel'},
+    {name:'Scarecrow 53mm',      brand:'Scarecrow',      price:25,speed:1,trick:0,grind:1,desc:'All-terrain hardness'},
+  ],
+  bearings:[
+    {name:'Speed Demons',     brand:'Speed Demons', price:6, speed:1,trick:0,grind:0,desc:'Cheap and fast enough'},
+    {name:'ABEC-5',           brand:'Generic',      price:8, speed:1,trick:0,grind:0,desc:'Decent budget option'},
+    {name:'Black Panthers',   brand:'Black Panther',price:11,speed:2,trick:0,grind:0,desc:'Mid-tier ceramic'},
+    {name:'Bones Reds',       brand:'Bones',        price:14,speed:2,trick:0,grind:0,desc:'Industry standard'},
+    {name:'Swiss Ceramics',   brand:'Bones',        price:36,speed:3,trick:0,grind:0,desc:'Fastest roll available'},
+  ],
+};
+const SELL_BASE={
+  'Beater Deck':0,'Generic Trucks':0,'Worn 52mm':0,'Rusty ABEC-3':0,
+  'Blind Reaper':20,'World Industries Flameboy':18,'Powell Peralta':23,'Santa Cruz Screaming Hand':21,
+  'Creature Batwing':20,'Invisible Classic':18,'151 Street':16,'A-Team Natural':19,
+  'Scarecrow Crow':18,"Shorty's Muska":22,'Rodney Mullen A-Team':26,'Scarecrow Misfits':28,
+  'Independent 149':17,'Venture Lows':13,'Grind King 8.0':10,'Tensor Magnesium':16,'Destructo D2':12,'Thunder 148':15,
+  'Spitfire 52mm':11,'Bones STF 53mm':13,'Ricta 54mm':12,'Pig 52mm Street':10,'World Ind. 50mm':9,'Scarecrow 53mm':11,
+  'Speed Demons':2,'ABEC-5':3,'Black Panthers':5,'Bones Reds':6,'Swiss Ceramics':17,
+  "Cody's Santa Cruz":5,"Matt's Used 54mm":2,
+};
+function getSellValue(pk){
+  if(!skater?.gear)return 0;
+  const name=skater.gear[pk].name;
+  const cond=skater.gear[pk].condition/100;
+  return Math.floor((SELL_BASE[name]||0)*cond);
+}
+
+const NPC_TRADES=[
+  {id:'cody', name:'Cody',spotId:'old_church_mall',part:'deck',  itemName:"Cody's Santa Cruz",  condition:70,cost:10,speed:0,trick:1,grind:0,
+   line:'"Ten bucks. Take it or leave it. Just got a Powell."'},
+  {id:'matt', name:'Matt',spotId:'spry_middle',    part:'wheels',itemName:"Matt's Used 54mm",   condition:65,cost:5, speed:0,trick:0,grind:0,
+   line:'"Five bucks. They\'re rough but they roll fine."'},
+];
+
+// ════════════════════════════════════════════
+//  ROADS / PARKS
+// ════════════════════════════════════════════
+const ROADS=[
+  {x1:0,  y1:700, x2:5200,y2:700, w:52,col:'#2a2a2a',name:'Holt Road (Rt 104)',lane:true},
+  {x1:480,y1:750, x2:3200,y2:750, w:10,col:'#2a2a4a',name:'Bike Path'},
+  {x1:0,  y1:1490,x2:5200,y2:1490,w:52,col:'#2a2a2a',name:'Ridge Road',lane:true},
+  {x1:0,  y1:2000,x2:5200,y2:2000,w:36,col:'#2a2a2a',name:'Basket Road'},
+  {x1:1960,y1:700,x2:1960,y2:2000,w:36,col:'#2a2a2a',name:'Nine Mile Pt Rd'},
+  {x1:2960,y1:700,x2:2960,y2:2000,w:36,col:'#2a2a2a',name:'Schlegel Rd'},
+  {x1:3360,y1:900,x2:3360,y2:1490,w:20,col:'#2a2a2a',name:'Ebner Dr'},
+  {x1:1800,y1:2000,x2:1800,y2:2600,w:28,col:'#2a2a2a',name:'Park Rd'},
+  {x1:1700,y1:2500,x2:2500,y2:2500,w:32,col:'#2a2a2a',name:'Commercial St'},
+  {x1:2150,y1:2500,x2:2150,y2:2000,w:20,col:'#2a2a2a',name:'Village Sq'},
+];
+const PARKS=[
+  {x:1520,y:1680,w:360,h:260,col:'#0e2a0e',label:'Kircher Park'},
+  {x:2260,y:1680,w:360,h:260,col:'#0e2a0e',label:'Lapham Park'},
+  {x:1360,y:2050,w:480,h:380,col:'#0a220a',label:'North Ponds Park'},
+];
+
+// ════════════════════════════════════════════
+//  CANVAS / RENDERING
+// ════════════════════════════════════════════
+const canvas=document.getElementById('world-canvas');
+const ctx=canvas.getContext('2d');
+function resizeCanvas(){VIEW_W=window.innerWidth;VIEW_H=window.innerHeight-46;canvas.width=VIEW_W;canvas.height=VIEW_H;}
+function ws(wx,wy){return{x:wx-cam.x+VIEW_W/2,y:wy-cam.y+VIEW_H/2};}
+function isVis(wx,wy,ww,wh){const s=ws(wx,wy);return s.x+ww>-80&&s.x<VIEW_W+80&&s.y+wh>-80&&s.y<VIEW_H+80;}
+
+function drawWorld(){
+  ctx.fillStyle='#15201a';ctx.fillRect(0,0,VIEW_W,VIEW_H);
+  // Grid texture
+  ctx.fillStyle='#192318';
+  for(let gx=0;gx<VIEW_W;gx+=32) for(let gy=0;gy<VIEW_H;gy+=32)
+    if((gx+gy)%64===0) ctx.fillRect(gx,gy,16,16);
+  drawParks();drawRoads();drawBikePath();drawSpots();drawNPCDots();drawPlayer();drawMinimap();
+  tickWeather();
+}
+
+function drawParks(){
+  for(const p of PARKS){
+    if(!isVis(p.x,p.y,p.w,p.h))continue;
+    const s=ws(p.x,p.y);
+    ctx.fillStyle=p.col;ctx.fillRect(s.x,s.y,p.w,p.h);
+    ctx.strokeStyle='#1a3a1a';ctx.lineWidth=1;ctx.strokeRect(s.x,s.y,p.w,p.h);
+    ctx.fillStyle='#224422';ctx.font='10px Space Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(p.label,s.x+p.w/2,s.y+p.h/2);
+  }
+}
+
+function drawRoads(){
+  for(const r of ROADS){
+    if(r.name==='Bike Path')continue;
+    const s1=ws(r.x1,r.y1),s2=ws(r.x2,r.y2);
+    ctx.strokeStyle='#252525';ctx.lineWidth=r.w;ctx.lineCap='butt';
+    ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(s2.x,s2.y);ctx.stroke();
+    ctx.strokeStyle='#303030';ctx.lineWidth=r.w-6;
+    ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(s2.x,s2.y);ctx.stroke();
+    if(r.lane){
+      ctx.strokeStyle='#443300';ctx.lineWidth=1.5;ctx.setLineDash([14,10]);
+      ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(s2.x,s2.y);ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if(r.name){
+      const mx=(s1.x+s2.x)/2,my=(s1.y+s2.y)/2;
+      if(mx>-60&&mx<VIEW_W+60&&my>-30&&my<VIEW_H+30){
+        ctx.fillStyle='#443300';ctx.font='7px Space Mono,monospace';ctx.textAlign='center';
+        ctx.fillText(r.name,mx,my);
+      }
+    }
+    ctx.lineWidth=1;
+  }
+}
+
+function drawBikePath(){
+  const bp=ROADS.find(r=>r.name==='Bike Path');if(!bp)return;
+  const s1=ws(bp.x1,bp.y1),s2=ws(bp.x2,bp.y2);
+  ctx.strokeStyle='#1e1e3e';ctx.lineWidth=bp.w;
+  ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(s2.x,s2.y);ctx.stroke();
+  ctx.strokeStyle='#3a3a5e';ctx.lineWidth=bp.w-3;
+  ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(s2.x,s2.y);ctx.stroke();
+  ctx.strokeStyle='#6666aaaa';ctx.lineWidth=1;ctx.setLineDash([10,8]);
+  ctx.beginPath();ctx.moveTo(s1.x,s1.y);ctx.lineTo(s2.x,s2.y);ctx.stroke();
+  ctx.setLineDash([]);
+  // Label midpoint
+  const mx=(s1.x+s2.x)/2,my=(s1.y+s2.y)/2;
+  if(mx>0&&mx<VIEW_W&&my>0&&my<VIEW_H){
+    ctx.fillStyle='#555588';ctx.font='7px Space Mono,monospace';ctx.textAlign='center';
+    ctx.fillText('BIKE PATH',mx,my-6);
+  }
+}
+
+function drawSpots(){
+  if(!skater)return;
+  const visibleSpots=SPOTS.filter(sp=>{
+    if(sp.unlockOnly) return parkBuilt;
+    if(sp.isRidgecrest&&parkBuilt&&sp.id==='ridgecrest_lot') return false;
+    if(sp.hiddenUntilFound&&!videoStoreFound) return false;
+    return true;
+  });
+  for(const sp of visibleSpots){
+    if(!isVis(sp.wx,sp.wy,sp.w,sp.h))continue;
+    const s=ws(sp.wx,sp.wy);
+    const accessible=canAccessSpot(sp);
+    const nearest=getNearestSpot();
+    const isNearest=nearest&&nearest.id===sp.id;
+    const open=isSpotOpen(sp);
+    // Shadow
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(s.x+4,s.y+4,sp.w,sp.h);
+    // Body
+    ctx.fillStyle=accessible?sp.col+(open?'33':'22'):'#1a1a1a77';
+    ctx.fillRect(s.x,s.y,sp.w,sp.h);
+    // Border
+    const borderCol=isNearest?sp.col:(accessible?(open?sp.col+'aa':sp.col+'44'):'#252525');
+    ctx.strokeStyle=borderCol;ctx.lineWidth=isNearest?2.5:1.5;
+    if(isNearest){const p=0.5+0.5*Math.sin(frameCount*.09);ctx.globalAlpha=0.5+p*0.5;}
+    ctx.strokeRect(s.x,s.y,sp.w,sp.h);ctx.globalAlpha=1;ctx.lineWidth=1;
+    // Top strip
+    ctx.fillStyle=sp.col+'33';ctx.fillRect(s.x,s.y,sp.w,16);
+    // Name
+    ctx.fillStyle=accessible?sp.labelCol:'#444';
+    ctx.font='9px Space Mono,monospace';ctx.textAlign='center';
+    const words=sp.name.split(' ');
+    if(words.length<=2) ctx.fillText(sp.name,s.x+sp.w/2,s.y+sp.h/2+3);
+    else{ctx.fillText(words.slice(0,2).join(' '),s.x+sp.w/2,s.y+sp.h/2-4);ctx.fillText(words.slice(2).join(' '),s.x+sp.w/2,s.y+sp.h/2+8);}
+    // Time gate notice
+    if(accessible&&!open&&sp.okTime){
+      ctx.fillStyle='#888800';ctx.font='7px Space Mono,monospace';ctx.textAlign='center';
+      ctx.fillText(sp.okTime==='after4'?'After 4PM':'Check conditions',s.x+sp.w/2,s.y+sp.h-6);
+    }
+    // Safety dot
+    const dc=sp.safety==='safe'?'#27ae60':sp.safety==='warn'?'#e67e22':'#e8372a';
+    ctx.fillStyle=dc;ctx.beginPath();ctx.arc(s.x+sp.w-8,s.y+8,4,0,Math.PI*2);ctx.fill();
+    // Lock
+    if(!accessible&&!sp.unlockOnly){
+      ctx.fillStyle='#555';ctx.font='9px serif';ctx.textAlign='left';ctx.fillText('🔒',s.x+4,s.y+16);
+      ctx.font='7px Space Mono,monospace';ctx.fillStyle='#444';ctx.textAlign='center';
+      ctx.fillText(sp.repNeeded+' REP',s.x+sp.w/2,s.y+sp.h-6);
+    }
+    // [E] prompt
+    if(isNearest&&accessible){
+      ctx.fillStyle=sp.col;ctx.font='bold 8px Space Mono,monospace';ctx.textAlign='center';
+      ctx.fillText('[E] interact',s.x+sp.w/2,s.y-8);
+    }
+    // Shop marker
+    if(sp.isShop){ctx.fillStyle='#f5c518';ctx.font='8px serif';ctx.textAlign='left';ctx.fillText('🛹',s.x+4,s.y+sp.h-4);}
+  }
+}
+
+function drawNPCDots(){
+  if(!skater)return;
+  for(const c of CREW_DATA){
+    const spot=SPOTS.find(s=>s.id===c.spotId);if(!spot)return;
+    if(spot.hiddenUntilFound&&!videoStoreFound)continue;
+    if(!isVis(spot.wx,spot.wy,spot.w,spot.h))continue;
+    const s=ws(spot.wx+spot.w-14,spot.wy+10);
+    const inCrew=crewMet.includes(c.id);
+    ctx.fillStyle=inCrew?'#27ae60':'#666666';
+    ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();
+    if(inCrew){ctx.strokeStyle='#44ff44';ctx.lineWidth=1;ctx.stroke();}
+    ctx.fillStyle=inCrew?'#88ff88':'#555';
+    ctx.font='6px Space Mono,monospace';ctx.textAlign='center';
+    ctx.fillText(c.name,s.x,s.y-8);
+  }
+}
+
+function drawPlayer(){
+  if(!skater)return;
+  const s=ws(PLAYER.x,PLAYER.y);
+  // Hype aura
+  if(skater.hype>60){
+    ctx.globalAlpha=((skater.hype-60)/40)*0.3;
+    ctx.fillStyle='#f5c518';
+    ctx.beginPath();ctx.arc(s.x,s.y,24,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;
+  }
+  // Shadow
+  ctx.fillStyle='rgba(0,0,0,.35)';
+  ctx.beginPath();ctx.ellipse(s.x+2,s.y+10,10,4,PLAYER.dir,0,Math.PI*2);ctx.fill();
+  // Board
+  ctx.save();ctx.translate(s.x,s.y);ctx.rotate(PLAYER.dir);
+  ctx.fillStyle='#c8a84b';ctx.fillRect(-12,-3,24,7);
+  ctx.fillStyle='#8a6020';ctx.fillRect(-12,-3,2,7);ctx.fillRect(10,-3,2,7);
+  ctx.fillStyle='#777';
+  [[-8,5],[8,5],[-8,-4],[8,-4]].forEach(([ax,ay])=>{ctx.beginPath();ctx.arc(ax,ay,3,0,Math.PI*2);ctx.fill();});
+  ctx.restore();
+  // Body
+  ctx.save();ctx.translate(s.x,s.y);ctx.rotate(PLAYER.dir);
+  ctx.fillStyle='#4466aa';ctx.fillRect(-4,0,4,8);ctx.fillRect(2,0,4,8);
+  ctx.fillStyle='#cc4422';ctx.fillRect(-5,-10,10,10);
+  ctx.fillStyle='#f5d080';ctx.beginPath();ctx.arc(0,-14,5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#222';ctx.fillRect(-5,-18,10,5);
+  ctx.restore();
+  // Name
+  ctx.fillStyle='#f5c518';ctx.font='bold 8px Space Mono,monospace';ctx.textAlign='center';
+  ctx.fillText(skater.name,s.x,s.y-26);
+  // Trick flash
+  if(PLAYER.trickTimer>0){
+    ctx.globalAlpha=PLAYER.trickTimer/40;
+    ctx.fillStyle='#f5c518';ctx.font='bold 11px Permanent Marker,cursive';ctx.textAlign='center';
+    ctx.fillText(PLAYER.trickName,s.x,s.y-40);
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawMinimap(){
+  const mw=112,mh=74,mx=VIEW_W-mw-6,my=6;
+  ctx.fillStyle='#000000bb';ctx.fillRect(mx,my,mw,mh);
+  ctx.strokeStyle='#333';ctx.lineWidth=1;ctx.strokeRect(mx,my,mw,mh);
+  const sx=mw/WORLD_W,sy=mh/WORLD_H;
+  ctx.strokeStyle='#2a2a2a';ctx.lineWidth=1.5;
+  for(const r of ROADS){ctx.beginPath();ctx.moveTo(mx+r.x1*sx,my+r.y1*sy);ctx.lineTo(mx+r.x2*sx,my+r.y2*sy);ctx.stroke();}
+  // Bike path on minimap
+  const bp=ROADS.find(r=>r.name==='Bike Path');
+  if(bp){ctx.strokeStyle='#3a3a6a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mx+bp.x1*sx,my+bp.y1*sy);ctx.lineTo(mx+bp.x2*sx,my+bp.y2*sy);ctx.stroke();}
+  for(const sp of SPOTS){
+    if(sp.unlockOnly&&!parkBuilt)continue;
+    if(sp.isRidgecrest&&parkBuilt&&sp.id==='ridgecrest_lot')continue;
+    if(sp.hiddenUntilFound&&!videoStoreFound)continue;
+    ctx.fillStyle=canAccessSpot(sp)?sp.col:'#2a2a2a';
+    ctx.fillRect(mx+sp.wx*sx,my+sp.wy*sy,Math.max(2,sp.w*sx),Math.max(2,sp.h*sy));
+  }
+  ctx.fillStyle='#f5c518';ctx.beginPath();ctx.arc(mx+PLAYER.x*sx,my+PLAYER.y*sy,3,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#f5c51855';ctx.lineWidth=0.5;
+  ctx.strokeRect(mx+cam.x*sx-VIEW_W/2*sx,my+cam.y*sy-VIEW_H/2*sy,VIEW_W*sx,VIEW_H*sy);
+  ctx.fillStyle='#444';ctx.font='5px Space Mono,monospace';ctx.textAlign='left';
+  ctx.fillText('Webster, NY',mx+2,my+mh-3);
+}
+
+// ════════════════════════════════════════════
+//  MOVEMENT
+// ════════════════════════════════════════════
+const keys={};
+const ACCEL=0.4,FRICTION=0.84,MAX_SPD=4.8;
+function updateMovement(){
+  if(dialogOpen||eventOpen||chaseOpen||shopOpen||compOpen)return;
+  let ax=0,ay=0;
+  if(keys['ArrowLeft']||keys['KeyA'])ax=-1;
+  if(keys['ArrowRight']||keys['KeyD'])ax=1;
+  if(keys['ArrowUp']||keys['KeyW'])ay=-1;
+  if(keys['ArrowDown']||keys['KeyS'])ay=1;
+  if(ax||ay){
+    const len=Math.sqrt(ax*ax+ay*ay);ax/=len;ay/=len;
+    PLAYER.vx+=ax*ACCEL;PLAYER.vy+=ay*ACCEL;
+    PLAYER.dir=Math.atan2(ay,ax);
+    if(skater){
+      skater.stamina=Math.max(0,skater.stamina-0.04);
+      if(frameCount%120===0)wearGear('skate');
+      if(skater.stamina<=0)showToast('⚠ Too tired! Rest or eat.');
+    }
+  } else {
+    PLAYER.vx*=FRICTION;PLAYER.vy*=FRICTION;
+    if(skater)skater.stamina=Math.min(skater.maxStamina,skater.stamina+0.14);
+  }
+  const spd=MAX_SPD*(skater?weatherSpeedMod():1)*(skater?(1+(skater.trickLevel-1)*0.1):1);
+  PLAYER.vx=Math.max(-spd,Math.min(spd,PLAYER.vx));
+  PLAYER.vy=Math.max(-spd,Math.min(spd,PLAYER.vy));
+  PLAYER.x=Math.max(20,Math.min(WORLD_W-20,PLAYER.x+PLAYER.vx));
+  PLAYER.y=Math.max(20,Math.min(WORLD_H-20,PLAYER.y+PLAYER.vy));
+  if(PLAYER.trickTimer>0)PLAYER.trickTimer--;
+  cam.x+=(PLAYER.x-cam.x)*0.1;cam.y+=(PLAYER.y-cam.y)*0.1;
+  updateHUD();
+}
+
+// ════════════════════════════════════════════
+//  SPOT LOGIC
+// ════════════════════════════════════════════
+function canAccessSpot(sp){
+  if(sp.unlockOnly)return parkBuilt;
+  if(!skater)return false;
+  return skater.rep>=sp.repNeeded;
+}
+function getNearestSpot(){
+  if(!skater)return null;
+  let best=null,bestD=9999;
+  for(const sp of SPOTS){
+    if(sp.unlockOnly&&!parkBuilt)continue;
+    if(sp.isRidgecrest&&parkBuilt&&sp.id==='ridgecrest_lot')continue;
+    if(sp.hiddenUntilFound&&!videoStoreFound)continue;
+    const cx=sp.wx+sp.w/2,cy=sp.wy+sp.h/2;
+    const d=Math.hypot(PLAYER.x-cx,PLAYER.y-cy);
+    if(d<Math.max(sp.w,sp.h)/2+65&&d<bestD){best=sp;bestD=d;}
+  }
+  return best;
+}
+
+function tryInteract(){
+  if(dialogOpen||eventOpen||compOpen)return;
+  if(shopOpen){closeShop();return;}
+  // Check for hidden video store discovery — triggers when near mall pressing E
+  if(!videoStoreFound){
+    const mallSp=SPOTS.find(s=>s.id==='old_church_mall');
+    if(mallSp){
+      const d=Math.hypot(PLAYER.x-(mallSp.wx+mallSp.w/2),PLAYER.y-(mallSp.wy+mallSp.h/2));
+      if(d<150){
+        // Always discover on interaction near mall once you've visited it
+        if(spotsVisited['old_church_mall']&&Math.random()<0.35){
+          videoStoreFound=true;
+          showEvent({icon:'📼',title:'SECRET FOUND: Old Church Video!',
+            desc:"Behind a door in the back of the mall that looks like a utility closet — Old Church Video. Dim lights. VHS tapes floor to ceiling. Movie posters everywhere — T2, Jurassic Park, Point Break, The Sandlot. A mini fridge stocked with 50-cent sodas.\n\nYou found it.\n\n+20 REP. This spot is now on your map.",
+            choices:[{l:'Step inside (+20 REP)',a:()=>{skater.rep+=20;log('win','SECRET FOUND: Old Church Video. Hidden spot unlocked. +20 REP.');closeEvent();updateHUD();}}]
+          });
+          return;
+        } else if(!spotsVisited['old_church_mall']){
+          // Haven't visited mall yet — go to mall first
+        }
+      }
+    }
+  }
+  const sp=getNearestSpot();
+  if(!sp){showToast('Skate closer to a spot — press E');return;}
+  if(!canAccessSpot(sp)){showDialog('🔒 Locked',`Need ${sp.repNeeded} REP to unlock ${sp.name}.\nYou have ${Math.floor(skater.rep)} REP.`,[{l:'Got it',a:closeDialog}]);return;}
+  openSpotDialog(sp);
+}
+
+function openSpotDialog(sp){
+  const safeIcon=sp.safety==='safe'?'✅':sp.safety==='warn'?'⚠️':'🚨';
+  const timeNote=sp.okTime==='after4'?(isAfter4PM()?'\n⏰ Open now (after 4pm)':'\n⏰ Best after 4PM — come back later')
+    :sp.okTime==='never'?'\n⛔ Cops always patrol here — serious risk'
+    :sp.okTime==='mostly'?'\n⚠ Occasional heat — usually fine'
+    :'';
+  const weatherNote=isWet()?'\n🌧 Wet ground — slippery, reduced speed':'\n☀️ Ground conditions: dry';
+  const body=`${sp.desc}\n\n${safeIcon} ${sp.safetyTxt}${timeNote}${weatherNote}\n📐 ${sp.terrain}`;
+  const choices=[];
+  if(sp.isShop){choices.push({l:'🛹 Browse Gear',cls:'primary',a:()=>{closeDialog();openShop(sp.id);}});}
+  if(sp.isFood){
+    if(sp.foodFree) choices.push({l:`💧 Get free ${sp.id==='burger_joint'?'water':''} (+${sp.foodSta} STA)`,cls:'primary',a:()=>{doFuel(sp);}});
+    else choices.push({l:`🍕 Fuel up ($${sp.foodCost}) +${sp.foodSta} STA`,cls:'primary',a:()=>{doFuel(sp);}});
+  }
+  choices.push({l:'🛹 Skate Here',cls:sp.isShop||sp.isFood?'':'primary',a:()=>{closeDialog();doSkateSession(sp);}});
+  if(sp.hasComp&&parkBuilt){choices.push({l:'🏆 Contest',cls:'primary',a:()=>{closeDialog();startContest();}});}
+  if(sp.isRestSpot){choices.push({l:'🌊 Rest here (+40 STA)',cls:'',a:()=>{skater.stamina=Math.min(skater.maxStamina,skater.stamina+40);advTime(20);log('story','Rested at '+sp.name+'. +40 STA.');closeDialog();updateHUD();}});}
+  choices.push({l:'💤 Rest (+STA)',cls:'',a:()=>{doRest();closeDialog();}});
+  choices.push({l:'Leave',cls:'',a:closeDialog});
+  showDialog(sp.name,body,choices);
+}
+
+function doFuel(sp){
+  if(!sp.foodFree&&skater.cash<sp.foodCost){showToast(`Need $${sp.foodCost} to fuel up.`);closeDialog();return;}
+  if(!sp.foodFree)skater.cash-=sp.foodCost;
+  skater.stamina=Math.min(skater.maxStamina,skater.stamina+sp.foodSta);
+  log('crew',`Fueled up at ${sp.name}. +${sp.foodSta} STA.`+(sp.foodFree?'':`-$${sp.foodCost}.`));
+  if(sp.hasEvent&&Math.random()<sp.eventChance){
+    const pool=EVENTS[sp.id];
+    if(pool?.length){setTimeout(()=>{closeDialog();showEvent(pool[Math.floor(Math.random()*pool.length)]);},300);return;}
+  }
+  closeDialog();updateHUD();
+}
+
+function doRest(){
+  const gain=Math.round(skater.maxStamina*0.3);
+  skater.stamina=Math.min(skater.maxStamina,skater.stamina+gain);
+  skater.hype=Math.max(0,skater.hype-8);advTime(25);
+  log('story','Sat on a curb, caught your breath. +'+gain+' STA.');updateHUD();
+}
+
+function doSkateSession(sp){
+  if(sp.isSecret){
+    log('story','You attempt a kickflip in the narrow aisle between the VHS shelves. You land it. The counter guy does not look up.');
+    skater.tricksLanded++;skater.rep+=5;skater.hype=Math.min(skater.maxHype,skater.hype+10);skater.xp+=8;
+    const pool=EVENTS[sp.id];
+    if(pool?.length)setTimeout(()=>showEvent(pool[Math.floor(Math.random()*pool.length)]),300);
+    checkLevelUp();updateHUD();return;
+  }
+  if(skater.stamina<10){showToast('Too tired. Rest or eat first.');return;}
+  const open=isSpotOpen(sp);
+  if(!open&&sp.okTime==='never'){
+    showToast('⛔ Cops always patrol here!');
+    setTimeout(()=>startCopChase(sp.id),800);
+    return;
+  }
+  const stamCost=8+Math.floor(Math.random()*8);
+  skater.stamina=Math.max(0,skater.stamina-stamCost);
+  const trickBonus=gearScore('trick');
+  const pool=sp.tricks.concat(TRICKS.slice(0,5));
+  const trick=pool[Math.floor(Math.random()*pool.length)];
+  const wetPenalty=isWet()?-0.1:0;
+  const landed=Math.random()<(0.48+(skater.trickLevel||1)*0.06+skater.hype*0.003+trickBonus*0.02+wetPenalty);
+  if(landed){
+    skater.tricksLanded++;
+    const rg=(sp.repGain+(skater.localLegend||0))*(1+skater.hype/100)*0.5;
+    skater.rep=Math.min(skater.maxRep,skater.rep+rg);
+    skater.hype=Math.min(skater.maxHype,skater.hype+(8*(skater.hypeMult||1)));
+    const cash=Math.round((1+Math.random()*3)*(skater.cashMult||1));
+    skater.cash+=cash;skater.xp+=12;
+    log('trick',`LANDED: ${trick} — ${COMPLIMENTS[Math.floor(Math.random()*COMPLIMENTS.length)]} (+$${cash})`);
+    showTrickFlash(`${trick} ✓`+(isWet()?' (slick!)':''));
+    wearGear(trick.toLowerCase().includes('grind')||trick.toLowerCase().includes('slide')?'grind':'trick');
+  } else {
+    skater.stamina-=8;skater.hype=Math.max(0,skater.hype-5);skater.xp+=4;
+    log('warn',`BAILED: ${trick} — ${BAILS[Math.floor(Math.random()*BAILS.length)]}${isWet()?' (wet ground)':''}.`);
+    wearGear('trick');
+  }
+  // Crew meet
+  for(const c of CREW_DATA){
+    if(c.spotId===sp.id&&!crewMet.includes(c.id)){
+      crewMet.push(c.id);
+      log('crew',`You met ${c.name}! ${c.desc}`);
+      showToast(`Crew: met ${c.name}! 🤙`);
+    }
+  }
+  if(sp.hasEvent&&Math.random()<(sp.eventChance||.25)){
+    const evPool=EVENTS[sp.id];
+    if(evPool?.length)setTimeout(()=>showEvent(evPool[Math.floor(Math.random()*evPool.length)]),380);
+  }
+  if(sp.hasCops&&Math.random()<0.5)setTimeout(()=>startCopChase(sp.id),500);
+  checkLevelUp();updateHUD();checkParkUnlock();
+  spotsVisited[sp.id]=true;
+}
+
+// ════════════════════════════════════════════
+//  WORLD TRICK
+// ════════════════════════════════════════════
+function doWorldTrick(){
+  if(!skater||dialogOpen||eventOpen||chaseOpen||shopOpen||compOpen)return;
+  const spd=Math.hypot(PLAYER.vx,PLAYER.vy);
+  if(spd<0.35){showToast('Need more speed!');return;}
+  if(skater.stamina<5){showToast('Too tired!');return;}
+  const trickBonus=gearScore('trick');
+  const unlocked=Math.min(TRICKS.length,3+Math.floor(skater.rep/15)+(skater.trickLevel||1)+trickBonus);
+  const trick=TRICKS[Math.floor(Math.random()*unlocked)];
+  PLAYER.trickName=trick;PLAYER.trickTimer=40;
+  const hyped=skater.hype>75;
+  const rg=(2+Math.floor(Math.random()*3)+(skater.localLegend||0))*(hyped?2:1);
+  skater.rep=Math.min(skater.maxRep,skater.rep+rg);
+  skater.hype=Math.min(skater.maxHype,skater.hype+(5*(skater.hypeMult||1)));
+  skater.stamina-=4;skater.xp+=6;skater.tricksLanded++;
+  const cashGain=Math.floor((Math.random()*1.5)*(skater.cashMult||1));
+  skater.cash+=cashGain;
+  wearGear('trick');
+  showTrickFlash(trick+(hyped?' 🔥':'')+(isWet()?' 💦':''));
+  checkLevelUp();updateHUD();
+  const sp=getNearestSpot();
+  if(sp&&canAccessSpot(sp)&&sp.hasCops&&Math.random()<0.2)setTimeout(()=>startCopChase(sp.id),700);
+}
+
+// ════════════════════════════════════════════
+//  COP CHASE
+// ════════════════════════════════════════════
+const CHASE_DESCS={
+  spry_middle:'Webster PD runs routine patrol past Spry Middle. The officer clocked you on the 4-stair. Push hard.',
+  cvs:'CVS pharmacist called it in. A unit was already on Ridge Road. Push down the alley.',
+  default:'A Webster PD cruiser made a U-turn. Push hard and cut through the neighborhood.'
+};
+function startCopChase(spotId){
+  closeEvent();closeDialog();
+  copChaseData={skaterPos:20,copPos:5,active:true,interval:null};
+  document.getElementById('chase-desc').textContent=CHASE_DESCS[spotId]||CHASE_DESCS.default;
+  document.getElementById('cop-chase').style.display='flex';
+  chaseOpen=true;updateChaseUI();
+  copChaseData.interval=setInterval(()=>{
+    if(!copChaseData.active)return;
+    copChaseData.copPos+=(1.4+skater.rep*0.01);
+    if(copChaseData.copPos>=copChaseData.skaterPos-5){
+      clearInterval(copChaseData.interval);copChaseData.active=false;
+      document.getElementById('cop-chase').style.display='none';chaseOpen=false;caughtByCop();return;
+    }
+    if(copChaseData.skaterPos>=90){
+      clearInterval(copChaseData.interval);copChaseData.active=false;
+      document.getElementById('cop-chase').style.display='none';chaseOpen=false;escapedCop();return;
+    }
+    updateChaseUI();
+  },380);
+  log('cop','COP! GO GO GO!');
+}
+function pumpSkater(){
+  if(!copChaseData.active)return;
+  copChaseData.skaterPos=Math.min(95,copChaseData.skaterPos+(3.5+(skater.trickLevel||1)*0.5+(skater.bailBonus||0)*0.15));
+  skater.stamina-=7;
+  if(skater.stamina<=0){clearInterval(copChaseData.interval);copChaseData.active=false;document.getElementById('cop-chase').style.display='none';chaseOpen=false;caughtByCop();return;}
+  updateChaseUI();
+  if(copChaseData.skaterPos>=90){clearInterval(copChaseData.interval);copChaseData.active=false;document.getElementById('cop-chase').style.display='none';chaseOpen=false;escapedCop();}
+  updateHUD();
+}
+function bailChase(){
+  clearInterval(copChaseData.interval);copChaseData.active=false;
+  document.getElementById('cop-chase').style.display='none';chaseOpen=false;
+  skater.stamina-=10;skater.rep=Math.max(0,skater.rep-6);
+  log('cop','Bailed. Left the board and walked. -6 REP.');updateHUD();
+}
+function updateChaseUI(){
+  document.getElementById('csk').style.left=copChaseData.skaterPos+'%';
+  document.getElementById('ccop').style.left=Math.min(copChaseData.copPos,88)+'%';
+  const gap=Math.max(0,copChaseData.skaterPos-copChaseData.copPos);
+  document.getElementById('cbi').style.width=Math.min(100,gap*2)+'%';
+  document.getElementById('cdist').textContent=Math.round(gap)+'m';
+}
+function caughtByCop(){
+  skater.rep=Math.max(0,skater.rep-14);skater.cash=Math.max(0,skater.cash-45);skater.stamina-=22;
+  log('cop','BUSTED. Ticket. Board taken. Parents called. -14 REP, -$45.');
+  showToast('BUSTED! -14 REP, -$45');
+  if(skater.rep<=0)endGame(false,'Caught too many times. Rep gone. Session over.');
+  updateHUD();
+}
+function escapedCop(){
+  skater.rep+=22;skater.hype=Math.min(100,skater.hype+38);skater.cash+=28;
+  log('win','OUTRAN THE COP! Webster legend. +22 REP, +38 HYPE, +$28.');
+  showToast('OUTRAN THE COP! +22 REP 🏆');updateHUD();
+}
+
+// ════════════════════════════════════════════
+//  CONTEST
+// ════════════════════════════════════════════
+function startContest(){
+  compOpen=true;
+  const box=document.getElementById('comp-box');
+  const sp=SPOTS.find(s=>s.id==='ridgecrest_park');
+  const trickPool=sp?[...sp.tricks,...TRICKS.slice(0,10)]:[...TRICKS.slice(0,12)];
+  const picked=[];
+  const rivals=shuffle(RIVALS).slice(0,4);
+  let html=`<div style="font-size:.62rem;color:#888;margin-bottom:8px;">Pick 3 tricks for your run:</div>`;
+  html+=`<div class="comp-trick-grid" id="comp-trick-grid">`;
+  trickPool.slice(0,12).forEach((t,i)=>{html+=`<button class="comp-trick-btn" id="ctb${i}" onclick="pickCompTrick('${t}',${i})">${t}</button>`;});
+  html+=`</div>`;
+  html+=`<div style="font-size:.62rem;color:#666;margin:8px 0 4px;">Rivals:</div>`;
+  html+=`<div class="rivals-table" id="rivals-table">`;
+  rivals.forEach(r=>{html+=`<div class="rival-row"><span>${r.name} (${r.style})</span><span style="color:#333">—</span></div>`;});
+  html+=`</div>`;
+  html+=`<div style="display:flex;gap:8px;margin-top:10px;">
+    <button class="stab active" id="comp-run-btn" onclick="runContest()" disabled>Drop In</button>
+    <button class="stab" onclick="closeContest()">Not today</button>
+  </div>`;
+  document.getElementById('comp-content').innerHTML=html;
+  document.getElementById('comp-overlay').style.display='flex';
+  window._compPicked=[];window._compRivals=rivals;
+}
+function pickCompTrick(t,i){
+  if(window._compPicked.includes(t)){
+    window._compPicked=window._compPicked.filter(x=>x!==t);
+    document.getElementById('ctb'+i).classList.remove('picked');
+  } else if(window._compPicked.length<3){
+    window._compPicked.push(t);
+    document.getElementById('ctb'+i).classList.add('picked');
+  }
+  document.getElementById('comp-run-btn').disabled=window._compPicked.length!==3;
+}
+function runContest(){
+  const picked=window._compPicked||[];
+  const rivals=window._compRivals||[];
+  let myScore=0;
+  let runLog='';
+  picked.forEach(t=>{
+    const trickBonus=gearScore('trick');
+    if(Math.random()<0.45+(skater.trickLevel||1)*0.07+skater.hype*0.004+trickBonus*0.02){
+      const pts=18+Math.round(Math.random()*32)+(skater.compBonus||0);myScore+=pts;
+      runLog+=`✓ ${t}: ${pts}pts\n`;
+    } else {runLog+=`✗ ${t}: SLAMMED\n`;}
+  });
+  const scores=[{name:skater.name+' (YOU)',score:myScore}];
+  rivals.forEach(r=>scores.push({name:r.name,score:r.base+Math.round(Math.random()*42)-10}));
+  scores.sort((a,b)=>b.score-a.score);
+  let place=1;for(let i=0;i<scores.length;i++)if(scores[i].name.includes('YOU')){place=i+1;break;}
+  const prizes=[150,75,30,10],repPrizes=[40,20,10,5],pl=Math.min(place-1,3);
+  skater.cash+=prizes[pl];skater.rep+=repPrizes[pl];
+  if(place===1){skater.trophies=(skater.trophies||0)+1;skater.hype=Math.min(100,skater.hype+40);}
+  let resultHTML=`<div style="font-size:.7rem;color:#888;white-space:pre-line;margin-bottom:8px;">${runLog}</div>`;
+  resultHTML+=`<div class="rivals-table">`;
+  scores.forEach((s,i)=>{
+    const me=s.name.includes('YOU');
+    resultHTML+=`<div class="rival-row ${me?'you':''}"><span>${i+1}. ${s.name}</span><span style="color:${me?'#f5c518':'#555'}">${s.score}pts</span></div>`;
+  });
+  resultHTML+=`</div>`;
+  resultHTML+=`<div style="font-family:'Permanent Marker',cursive;font-size:1.1rem;color:${place===1?'#f5c518':'#aaa'};text-align:center;margin-top:10px;">${place===1?'🏆 YOU WON!':'Placed '+['1st','2nd','3rd','4th'][pl]+'.'} +$${prizes[pl]}, +${repPrizes[pl]} REP</div>`;
+  resultHTML+=`<button class="stab active" style="margin-top:10px;width:100%" onclick="closeContest()">Done</button>`;
+  document.getElementById('comp-content').innerHTML=resultHTML;
+  log('win',`Contest: ${place===1?'WON!':'Placed '+(place)+'.'} Score: ${myScore}. +$${prizes[pl]}, +${repPrizes[pl]} REP.`);
+  updateHUD();
+}
+function closeContest(){
+  compOpen=false;
+  document.getElementById('comp-overlay').style.display='none';
+}
+
+// ════════════════════════════════════════════
+//  EVENTS
+// ════════════════════════════════════════════
+function showEvent(ev){
+  eventOpen=true;
+  document.getElementById('ei').innerHTML=ev.icon||'';
+  document.getElementById('et').textContent=ev.title||'';
+  document.getElementById('ed').textContent=ev.desc||'';
+  const w=document.getElementById('ec');w.innerHTML='';
+  (ev.choices||[]).forEach(ch=>{
+    const b=document.createElement('button');b.className='ech';b.textContent=ch.l;
+    b.onclick=ch.a;w.appendChild(b);
+  });
+  document.getElementById('ev-overlay').style.display='flex';
+}
+function closeEvent(){
+  eventOpen=false;document.getElementById('ev-overlay').style.display='none';updateHUD();
+}
+
+// ════════════════════════════════════════════
+//  PARK UNLOCK
+// ════════════════════════════════════════════
+function checkParkUnlock(){
+  if(!parkBuilt&&skater.rep>=REP_FOR_PARK&&crewMet.length>=4){
+    parkBuilt=true;
+    document.getElementById('ru-text').textContent="After years of grinding every curb in Webster and running from every cop in the village...\n\nRob and Shawn walked into the town parks committee meeting and laid it all out. The scene is real. The kids are here. Build the park.\n\nThe town approved it.\n\nRidgecrest Recreation Center Lot is becoming a real, concrete, fully-legal skate park.\n\nThey broke ground last week. It opens today.";
+    document.getElementById('park-unlock').style.display='flex';
+    log('win','RIDGECREST SKATE PARK IS BUILT. You earned this.');
+  }
+}
+function finishParkUnlock(){
+  document.getElementById('park-unlock').style.display='none';
+  PLAYER.x=3460;PLAYER.y=1270;cam.x=PLAYER.x;cam.y=PLAYER.y;
+  log('sys','The park is yours. You built this. Contests available now.');
+  showToast('Welcome to Ridgecrest Skate Park 🛹🏁');
+}
+
+// ════════════════════════════════════════════
+//  LEVEL UP
+// ════════════════════════════════════════════
+function checkLevelUp(){
+  if(!skater||skater.xp<xpNeeded)return;
+  skater.xp-=xpNeeded;skater.level++;xpNeeded=Math.round(xpNeeded*1.5);
+  document.getElementById('lu-msg').textContent=`${skater.name} — Level ${skater.level}! Pick an upgrade:`;
+  const w=document.getElementById('upg-row');w.innerHTML='';
+  shuffle(UPGRADES).slice(0,3).forEach(u=>{
+    const b=document.createElement('button');b.className='ubtn';
+    b.innerHTML=`<strong>${u.n}</strong><br><small style="color:#555">${u.d}</small>`;
+    b.onclick=()=>{u.a();document.getElementById('lu-overlay').style.display='none';log('win','Upgrade: '+u.n);updateHUD();};
+    w.appendChild(b);
+  });
+  document.getElementById('lu-overlay').style.display='flex';
+}
+
+// ════════════════════════════════════════════
+//  DIALOG
+// ════════════════════════════════════════════
+function showDialog(title,text,choices){
+  dialogOpen=true;
+  document.getElementById('dialog-name').textContent=title;
+  document.getElementById('dialog-text').textContent=text;
+  const cr=document.getElementById('dialog-choices');cr.innerHTML='';
+  choices.forEach(c=>{
+    const b=document.createElement('button');b.className='dchoice '+(c.cls||'');
+    b.textContent=c.l;b.onclick=c.a;cr.appendChild(b);
+  });
+  document.getElementById('dialog').style.display='block';
+}
+function closeDialog(){dialogOpen=false;document.getElementById('dialog').style.display='none';}
+
+// ════════════════════════════════════════════
+//  SHOP
+// ════════════════════════════════════════════
+let shopTab='decks';
+function openShop(locId){
+  if(chaseOpen||compOpen)return;
+  shopOpen=true;
+  const labels={old_church_mall:'Old Church Skates — Webster, NY',spokes_wheels:'Spokes & Wheels — Ridge Road',skate_shop:'Skate Shop'};
+  document.getElementById('shop-loc-label').textContent=labels[locId]||'Webster Gear Shop';
+  document.getElementById('gear-status-display').innerHTML=gearStatusHTML();
+  shopTab='decks';renderShopTabs();renderShopGrid();renderNPCTrades();
+  document.getElementById('shop-overlay').style.display='flex';
+}
+function closeShop(){shopOpen=false;document.getElementById('shop-overlay').style.display='none';}
+function renderShopTabs(){
+  const t=document.getElementById('shop-tabs');t.innerHTML='';
+  ['decks','trucks','wheels','bearings','sell'].forEach(tab=>{
+    const b=document.createElement('button');
+    b.className='stab'+(tab===shopTab?' active':'')+(tab==='sell'?' sell-tab':'');
+    b.textContent=tab==='sell'?'💸 Sell':tab.charAt(0).toUpperCase()+tab.slice(1);
+    b.onclick=()=>{shopTab=tab;renderShopTabs();tab==='sell'?renderSellGrid():renderShopGrid();};
+    t.appendChild(b);
+  });
+}
+function renderShopGrid(){
+  const grid=document.getElementById('shop-grid');grid.innerHTML='';
+  const items=SHOP_CATALOG[shopTab]||[];
+  for(const item of items){
+    const canAfford=skater.cash>=item.price;
+    const div=document.createElement('div');
+    div.className='shop-item'+(item.legendary?' legendary':'')+(canAfford?'':' cant-afford');
+    div.innerHTML=`<div class="si-brand">${item.brand}</div>
+      <div class="si-name ${item.legendary?'legendary':''}">${item.name}</div>
+      <div class="si-desc">${item.desc}</div>
+      <div class="si-stats">SPD+${item.speed} TRK+${item.trick} GRD+${item.grind}</div>
+      <div class="si-price ${canAfford?'can':'cant'}">$${item.price}</div>`;
+    if(canAfford)div.onclick=()=>confirmBuy(shopTab,item);
+    grid.appendChild(div);
+  }
+}
+function renderSellGrid(){
+  const grid=document.getElementById('shop-grid');grid.innerHTML='';
+  let any=false;
+  for(const pk of ['deck','trucks','wheels','bearings']){
+    const val=getSellValue(pk);if(val===0)continue;any=true;
+    const div=document.createElement('div');div.className='shop-item sell-item';
+    div.innerHTML=`<div class="si-name">${skater.gear[pk].name}</div>
+      <div class="si-desc">${pk.toUpperCase()} — ${Math.round(skater.gear[pk].condition)}% condition</div>
+      <div class="si-price" style="color:#e67e22">Sell for $${val}</div>`;
+    div.onclick=()=>sellGear(pk,val);grid.appendChild(div);
+  }
+  if(!any)grid.innerHTML='<div style="font-size:.68rem;color:#444;padding:10px;">Nothing worth selling right now.</div>';
+}
+function renderNPCTrades(){
+  const sec=document.getElementById('npc-trades-section');sec.innerHTML='';
+  const avail=NPC_TRADES.filter(t=>crewMet.includes(t.id)||spotsVisited[t.spotId]);
+  if(!avail.length)return;
+  let html='<div style="font-size:.55rem;color:#444;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;">Street Deals</div>';
+  for(const t of avail){
+    if(npcTradesDone[t.id])continue;
+    const can=skater.cash>=t.cost;
+    html+=`<div class="npc-trade-box"><strong>${t.name}</strong>: ${t.line}<br>
+      <em style="color:#666">${t.itemName} — ${t.condition}% condition — $${t.cost}</em><br>
+      <button class="stab${can?'':' cant-afford'}" style="margin-top:5px" onclick="buyNPCTrade('${t.id}')">
+        ${can?`Buy for $${t.cost}`:`Need $${t.cost} (have $${skater.cash})`}
+      </button></div>`;
+  }
+  sec.innerHTML=html;
+}
+function confirmBuy(tabKey,item){
+  const pk=tabKey==='decks'?'deck':tabKey==='trucks'?'trucks':tabKey==='wheels'?'wheels':'bearings';
+  const sv=getSellValue(pk);
+  if(sv>0){
+    const net=item.price-sv;
+    showEvent({icon:'🛹',title:'Trade In?',
+      desc:`Sell your ${skater.gear[pk].name} for $${sv} toward ${item.name}?\n\nNet cost: $${Math.max(0,net)}`,
+      choices:[
+        {l:`Trade in — pay $${Math.max(0,net)}`,a:()=>{
+          if(skater.cash<Math.max(0,net)){showToast('Not enough cash.');closeEvent();return;}
+          skater.cash-=Math.max(0,net);skater.cash=Math.round(skater.cash*100)/100;
+          applyGearPurchase(pk,item);closeEvent();
+          document.getElementById('gear-status-display').innerHTML=gearStatusHTML();renderShopGrid();
+        }},
+        {l:`Buy new — pay $${item.price}`,a:()=>{
+          if(skater.cash<item.price){showToast('Not enough cash.');closeEvent();return;}
+          skater.cash-=item.price;skater.cash=Math.round(skater.cash*100)/100;
+          applyGearPurchase(pk,item);closeEvent();
+          document.getElementById('gear-status-display').innerHTML=gearStatusHTML();renderShopGrid();
+        }},
+        {l:'Cancel',a:closeEvent},
+      ]
+    });
+  } else {
+    if(skater.cash<item.price){showToast(`Need $${item.price}. Have $${skater.cash}.`);return;}
+    skater.cash-=item.price;skater.cash=Math.round(skater.cash*100)/100;
+    applyGearPurchase(pk,item);
+    document.getElementById('gear-status-display').innerHTML=gearStatusHTML();renderShopGrid();
+  }
+}
+function applyGearPurchase(pk,item){
+  skater.gear[pk]={name:item.name,condition:100,speed:item.speed,trick:item.trick,grind:item.grind};
+  if(pk==='deck')delete skater.gearFlags.deckSnapped;
+  if(pk==='trucks')delete skater.gearFlags.truckBroken;
+  if(pk==='wheels'||pk==='bearings')delete skater.gearFlags.wheelsDone;
+  skater.rep+=3;updateGearHUD();updateHUD();
+  log('win',`Bought: ${item.name}! +3 REP.`);showToast(`Got: ${item.name} 🛹`);
+}
+function sellGear(pk,val){
+  skater.cash+=val;skater.cash=Math.round(skater.cash*100)/100;
+  skater.gear[pk]={name:'None',condition:0,speed:0,trick:0,grind:0};
+  updateGearHUD();updateHUD();
+  log('warn',`Sold ${pk}. +$${val}.`);showToast(`Sold! +$${val}`);
+  document.getElementById('gear-status-display').innerHTML=gearStatusHTML();renderSellGrid();
+}
+function buyNPCTrade(id){
+  const t=NPC_TRADES.find(x=>x.id===id);if(!t)return;
+  if(skater.cash<t.cost){showToast(`Need $${t.cost}.`);return;}
+  skater.cash-=t.cost;skater.cash=Math.round(skater.cash*100)/100;
+  skater.gear[t.part]={name:t.itemName,condition:t.condition,speed:t.speed||0,trick:t.trick||0,grind:t.grind||0};
+  npcTradesDone[id]=true;
+  if(t.part==='deck')delete skater.gearFlags.deckSnapped;
+  if(t.part==='trucks')delete skater.gearFlags.truckBroken;
+  updateGearHUD();updateHUD();
+  log('crew',`Bought ${t.itemName} from ${t.name}. -$${t.cost}.`);showToast(`Got: ${t.itemName} from ${t.name}!`);
+  document.getElementById('gear-status-display').innerHTML=gearStatusHTML();renderNPCTrades();
+}
+
+// ════════════════════════════════════════════
+//  HUD
+// ════════════════════════════════════════════
+function updateHUD(){
+  if(!skater)return;
+  const setBar=(id,v,max)=>{const e=document.getElementById(id);if(e)e.style.width=Math.max(0,Math.min(100,(v/max)*100))+'%';};
+  setBar('rep-fill',skater.rep,skater.maxRep);
+  setBar('sta-fill',skater.stamina,skater.maxStamina);
+  setBar('hyp-fill',skater.hype,skater.maxHype);
+  document.getElementById('hud-cash').textContent='$'+Math.floor(skater.cash);
+  document.getElementById('hud-rep').textContent=Math.floor(skater.rep);
+  document.getElementById('hud-trophies').textContent=skater.trophies||0;
+  document.getElementById('hud-time').textContent=timeStr();
+  updateGearHUD();
+  const sp=getNearestSpot();
+  document.getElementById('hud-loc').textContent=sp?sp.name:'Webster Village, NY';
+}
+
+// ════════════════════════════════════════════
+//  LOG
+// ════════════════════════════════════════════
+function log(type,msg){
+  const sc=document.getElementById('log-scroll');
+  const p=document.createElement('p');p.className='ll '+type;p.textContent=msg;
+  sc.appendChild(p);sc.scrollTop=sc.scrollHeight;
+  while(sc.children.length>100)sc.removeChild(sc.firstChild);
+}
+
+// ════════════════════════════════════════════
+//  TOAST / FLASH
+// ════════════════════════════════════════════
+let _tt=null;
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';
+  if(_tt)clearTimeout(_tt);_tt=setTimeout(()=>t.style.display='none',2600);
+}
+let _tf=null;
+function showTrickFlash(msg){
+  const t=document.getElementById('trick-flash');t.textContent=msg;t.style.display='block';
+  if(_tf)clearTimeout(_tf);_tf=setTimeout(()=>t.style.display='none',1600);
+}
+function showCoinFlash(msg){
+  const t=document.getElementById('coin-flash');t.textContent=msg;t.style.display='block';
+  setTimeout(()=>t.style.display='none',2000);
+}
+
+// ════════════════════════════════════════════
+//  PASSIVE EVENTS (coins, mom money)
+// ════════════════════════════════════════════
+let momCooldown=0,coinCooldown=0;
+function tickPassive(){
+  // Mom money — rare treat, not a reliable income source
+  momCooldown--;
+  if(momCooldown<=0){
+    momCooldown=2400+Math.floor(Math.random()*1800);
+    if(Math.random()<0.35){
+      const amt=Math.random()<0.6?1:2;
+      skater.cash+=amt;updateHUD();
+      showCoinFlash(`+$${amt} (Mom left it on the counter 💛)`);
+      log('crew',`Mom left $${amt} on the counter.`);
+    }
+  }
+  // Finding change on the ground — rare, small amounts
+  coinCooldown--;
+  if(coinCooldown<=0){
+    coinCooldown=900+Math.floor(Math.random()*800);
+    if(Math.random()<0.25){
+      const coins=[0.01,0.01,0.05,0.05,0.10,0.25,0.25];
+      const found=coins[Math.floor(Math.random()*coins.length)];
+      skater.cash+=found;skater.cash=Math.round(skater.cash*100)/100;
+      updateHUD();
+      showCoinFlash(`+$${found.toFixed(2)} (found on the curb 🪙)`);
+    }
+  }
+}
+
+// ════════════════════════════════════════════
+//  SAVE / LOAD
+// ════════════════════════════════════════════
+function saveGame(){
+  if(!skater)return;
+  const save={skater,crewMet,spotsVisited,parkBuilt,videoStoreFound,gameTime,npcTradesDone,xpNeeded};
+  localStorage.setItem('skate_webster_save',JSON.stringify(save));
+  showToast('💾 Game saved!');log('sys','Game saved.');
+}
+function loadGame(){
+  try{
+    const raw=localStorage.getItem('skate_webster_save');
+    if(!raw){showToast('No save found.');return;}
+    const save=JSON.parse(raw);
+    skater=save.skater;crewMet=save.crewMet||[];spotsVisited=save.spotsVisited||{};
+    parkBuilt=save.parkBuilt||false;videoStoreFound=save.videoStoreFound||false;
+    gameTime=save.gameTime||{h:12,m:0};npcTradesDone=save.npcTradesDone||{};
+    xpNeeded=save.xpNeeded||100;
+    _style=skater.style||'Street';
+    document.getElementById('title-screen').style.display='none';
+    document.getElementById('hud').style.display='flex';
+    document.getElementById('game-wrap').style.display='block';
+    document.getElementById('log-panel').style.display='block';
+    resizeCanvas();
+    PLAYER.x=2320;PLAYER.y=1520;cam.x=PLAYER.x;cam.y=PLAYER.y;
+    updateHUD();updateGearHUD();
+    log('sys','Save loaded. Welcome back, '+skater.name+'.');
+    showToast('📂 Save loaded!');
+    requestAnimationFrame(gameLoop);
+  }catch(e){showToast('Load failed. Starting fresh.');}
+}
+function clearSave(){localStorage.removeItem('skate_webster_save');showToast('🗑 Save cleared.');}
+
+// ════════════════════════════════════════════
+//  END GAME
+// ════════════════════════════════════════════
+function endGame(won,msg){
+  document.getElementById('modal-box').className=won?'win':'';
+  document.getElementById('mtitle').textContent=won?'LEGEND':'SESSION OVER';
+  document.getElementById('mmsg').textContent=`${msg}\n\nFinal stats:\n${skater.tricksLanded} tricks landed\n$${Math.floor(skater.cash)} cash\n${Math.floor(skater.rep)} REP\n${skater.trophies||0} trophies\nCrew: ${crewMet.length} members`;
+  document.getElementById('modal-overlay').style.display='flex';
+}
+
+// ════════════════════════════════════════════
+//  INPUT
+// ════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='Tab'){e.preventDefault();toggleCrewPanel();return;}
+  if(e.code==='Space'){e.preventDefault();if(chaseOpen)pumpSkater();else doWorldTrick();}
+  if(e.code==='KeyE'){e.preventDefault();tryInteract();}
+  if(e.code==='KeyB'){e.preventDefault();if(shopOpen)closeShop();else openShop('old_church_mall');}
+  if(e.code==='KeyS'&&!e.ctrlKey){e.preventDefault();saveGame();}
+  if(e.code==='KeyL'){e.preventDefault();logVisible=!logVisible;document.getElementById('log-panel').style.display=logVisible?'block':'none';}
+  if(e.code==='Escape'){closeDialog();closeEvent();if(shopOpen)closeShop();if(compOpen)closeContest();closeCrewPanel();}
+});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+
+// ════════════════════════════════════════════
+//  TITLE
+// ════════════════════════════════════════════
+document.getElementById('skater-name').addEventListener('input',function(){
+  document.getElementById('start-btn').disabled=!this.value.trim()||!_style;
+});
+function pickStyle(btn){
+  document.querySelectorAll('.sbtn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');_style=btn.dataset.style;
+  document.getElementById('start-btn').disabled=!document.getElementById('skater-name').value.trim();
+}
+
+// ════════════════════════════════════════════
+//  START
+// ════════════════════════════════════════════
+function startGame(){
+  const name=document.getElementById('skater-name').value.trim()||'Shredder';
+  skater={name,style:_style,rep:10,maxRep:300,stamina:100,maxStamina:100,
+    hype:0,maxHype:100,cash:8,trophies:0,tricksLanded:0,trickLevel:1,
+    xp:0,level:1,cashMult:1,bailBonus:0,localLegend:0,hypeMult:1,compBonus:0};
+  initGear();
+  document.getElementById('title-screen').style.display='none';
+  document.getElementById('hud').style.display='flex';
+  document.getElementById('game-wrap').style.display='block';
+  document.getElementById('log-panel').style.display='block';
+  resizeCanvas();
+  PLAYER.x=2320;PLAYER.y=1520;cam.x=PLAYER.x;cam.y=PLAYER.y;
+  log('sys',`${name} drops in at Old Church Skates. Webster Village, NY. 1996.`);
+  log('story','Rob and Shawn nod as you push out the back door. Ridge Road is ahead.');
+  log('sys',`Goal: ${REP_FOR_PARK} REP + 4 crew members → Ridgecrest Skate Park gets built.`);
+  log('sys','WASD — move  SPACE — trick  E — interact  B — shop  TAB — crew  S — save  L — log');
+  log('sys','Tip: Keep pressing E near the mall. There is something hidden in the back...');
+  setTimeout(()=>showEvent({
+    icon:'🛹',title:'Welcome to Webster — 1996',
+    desc:`You're ${name}. ${_style} skater. Webster Village, NY — 1996.\n\nOld Church Skates is your home base. The whole village is your skate park.\n\nBuild ${REP_FOR_PARK} REP and meet 4 crew members to convince the town to build Ridgecrest Skate Park.\n\nYou start with $8. Gear wears out. Find change on the ground. Save up for new boards.\n\nWeather changes. Some spots are time-gated. Spry Middle is never a good idea.`,
+    choices:[{l:"Let's skate.",a:closeEvent}]
+  }),700);
+  setInterval(()=>{
+    if(!skater)return;
+    advTime(5);
+    if(skater.hype>0)skater.hype=Math.max(0,skater.hype-1);
+    tickPassive();
+    updateHUD();
+  },4000);
+  requestAnimationFrame(gameLoop);
+}
+
+// ════════════════════════════════════════════
+//  GAME LOOP
+// ════════════════════════════════════════════
+let lastFrame=0;
+function gameLoop(ts){
+  const dt=Math.min(ts-lastFrame,50);lastFrame=ts;
+  frameCount++;
+  updateMovement();
+  drawWorld();
+  requestAnimationFrame(gameLoop);
+}
+
+// ════════════════════════════════════════════
+//  MOBILE
+// ════════════════════════════════════════════
+(function setupMobile(){
+  const dpadMap={'dpad-up':'ArrowUp','dpad-down':'ArrowDown','dpad-left':'ArrowLeft','dpad-right':'ArrowRight'};
+  Object.entries(dpadMap).forEach(([id,code])=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.addEventListener('touchstart',e=>{e.preventDefault();keys[code]=true;el.classList.add('pressed');},{passive:false});
+    el.addEventListener('touchend',e=>{e.preventDefault();keys[code]=false;el.classList.remove('pressed');},{passive:false});
+    el.addEventListener('touchcancel',()=>{keys[code]=false;el.classList.remove('pressed');});
+  });
+  const bindBtn=(id,fn)=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.addEventListener('touchstart',e=>{e.preventDefault();el.classList.add('pressed');fn();},{passive:false});
+    el.addEventListener('touchend',e=>{e.preventDefault();el.classList.remove('pressed');},{passive:false});
+    el.addEventListener('mousedown',fn);
+  };
+  bindBtn('btn-trick',()=>chaseOpen?pumpSkater():doWorldTrick());
+  bindBtn('btn-interact',tryInteract);
+  bindBtn('btn-shop',()=>shopOpen?closeShop():openShop('old_church_mall'));
+  const checkMobile=()=>{
+    const m=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<700;
+    document.getElementById('vcontrols').style.display=m?'block':'none';
+    document.getElementById('controls-hint').style.display=m?'none':'block';
+  };
+  window.addEventListener('resize',()=>{resizeCanvas();checkMobile();});
+  setTimeout(checkMobile,100);
+  const gw=document.getElementById('game-wrap');
+  let tX=0,tY=0,tT=0;
+  gw.addEventListener('touchstart',e=>{const t=e.touches[0];tX=t.clientX;tY=t.clientY;tT=Date.now();},{passive:true});
+  gw.addEventListener('touchend',e=>{
+    const t=e.changedTouches[0];const dx=t.clientX-tX,dy=t.clientY-tY,dt=Date.now()-tT;
+    if(Math.hypot(dx,dy)>38&&dt<280&&!dialogOpen&&!eventOpen)doWorldTrick();
+    if(Math.hypot(dx,dy)<14&&dt<220&&!dialogOpen&&!eventOpen)tryInteract();
+  },{passive:true});
+})();
+
+// ════════════════════════════════════════════
+//  CREW PANEL
+// ════════════════════════════════════════════
+let crewPanelOpen=false;
+function toggleCrewPanel(){
+  crewPanelOpen=!crewPanelOpen;
+  const panel=document.getElementById('crew-panel');
+  if(crewPanelOpen){renderCrewPanel();panel.style.display='block';}
+  else panel.style.display='none';
+}
+function closeCrewPanel(){
+  crewPanelOpen=false;
+  document.getElementById('crew-panel').style.display='none';
+}
+function renderCrewPanel(){
+  const list=document.getElementById('crew-panel-list');
+  if(!crewMet.length){
+    list.innerHTML='<div style="font-size:.68rem;color:#444;font-family:Space Mono,monospace;">No crew yet.<br>Skate spots to meet people.</div>';
+    return;
+  }
+  let html='';
+  for(const id of crewMet){
+    const c=CREW_DATA.find(x=>x.id===id);
+    if(!c)continue;
+    const sp=SPOTS.find(s=>s.id===c.spotId);
+    html+=`<div style="margin-bottom:8px;padding:6px 8px;background:#0e0e14;border:1px solid #252530;border-radius:3px;">
+      <div style="font-family:'Permanent Marker',cursive;font-size:.85rem;color:#27ae60;">★ ${c.name}</div>
+      <div style="font-size:.6rem;color:#666;line-height:1.5;margin-top:2px;">${c.desc}</div>
+      ${sp?`<div style="font-size:.55rem;color:#444;margin-top:3px;">Hangs at: ${sp.name}</div>`:''}
+    </div>`;
+  }
+  // Show who hasn't been met yet as ???
+  const notMet=CREW_DATA.filter(c=>!crewMet.includes(c.id));
+  if(notMet.length){
+    html+=`<div style="font-size:.6rem;color:#333;font-family:Space Mono,monospace;margin-top:6px;">${notMet.length} more to meet...</div>`;
+  }
+  list.innerHTML=html;
+}
+
+function shuffle(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+window.addEventListener('resize',resizeCanvas);
+</script>
+</body>
+</html>
